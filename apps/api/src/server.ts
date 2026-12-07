@@ -1,4 +1,7 @@
+import "dotenv/config";
 import Fastify from "fastify";
+import { checkDatabaseConnection, pool } from "./config/database.js";
+import { nucleiRoutes } from "./modules/nuclei/nuclei.routes.js";
 
 const app = Fastify({ logger: true });
 
@@ -7,12 +10,34 @@ app.get("/health", async () => ({
   service: "kenuiworks-plantios-api",
 }));
 
+app.get("/health/database", async (_request, reply) => {
+  try {
+    await checkDatabaseConnection();
+    return { status: "ok", database: "connected" };
+  } catch (error) {
+    app.log.error(error);
+    return reply.code(503).send({
+      status: "error",
+      database: "unavailable",
+    });
+  }
+});
+
+await app.register(nucleiRoutes);
+
+app.addHook("onClose", async () => {
+  await pool.end();
+});
+
 const port = Number(process.env.API_PORT ?? 3333);
-const host = process.env.API_HOST ?? "0.0.0.0";
+const host = process.env.API_HOST ?? "127.0.0.1";
 
 try {
+  await checkDatabaseConnection();
+  app.log.info("PostgreSQL connection established");
   await app.listen({ port, host });
 } catch (error) {
   app.log.error(error);
+  await app.close();
   process.exit(1);
 }
