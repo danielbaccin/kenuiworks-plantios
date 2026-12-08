@@ -5,6 +5,8 @@ import { nucleiRoutes } from "./modules/nuclei/nuclei.routes.js";
 import jwtPlugin from "./security/jwt.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { sectorsRoutes } from "./modules/sectors/sectors.routes.js";
+import { speciesRoutes } from "./modules/species/species.routes.js";
+import { plantsRoutes } from "./modules/plants/plants.routes.js";
 
 const app = Fastify({ logger: true });
 
@@ -31,6 +33,8 @@ await app.register(jwtPlugin);
 await app.register(authRoutes);
 await app.register(nucleiRoutes);
 await app.register(sectorsRoutes);
+await app.register(speciesRoutes);
+await app.register(plantsRoutes);
 
 app.addHook("onClose", async () => {
   await pool.end();
