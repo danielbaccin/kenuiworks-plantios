@@ -88,13 +88,6 @@ async function validatePlantReferences(
   return null;
 }
 
-function referenceError(reply: Parameters<Parameters<FastifyInstance["get"]>[1]>[1], code: string) {
-  if (code === "INVALID_SECTOR") {
-    return reply.code(400).send({ error: code, message: "O setor informado não existe, está inativo ou não pertence a este núcleo." });
-  }
-  return reply.code(400).send({ error: code, message: "A espécie informada não existe." });
-}
-
 export async function plantsRoutes(app: FastifyInstance): Promise<void> {
   app.get<{ Params: { nucleusId: string }; Querystring: { status?: PlantStatus; sectorId?: string } }>(
     "/nuclei/:nucleusId/plants",
