@@ -4,6 +4,7 @@ import { checkDatabaseConnection, pool } from "./config/database.js";
 import { nucleiRoutes } from "./modules/nuclei/nuclei.routes.js";
 import jwtPlugin from "./security/jwt.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
+import { sectorsRoutes } from "./modules/sectors/sectors.routes.js";
 
 const app = Fastify({ logger: true });
 
@@ -29,6 +30,7 @@ app.get("/health/database", async (_request, reply) => {
 await app.register(jwtPlugin);
 await app.register(authRoutes);
 await app.register(nucleiRoutes);
+await app.register(sectorsRoutes);
 
 app.addHook("onClose", async () => {
   await pool.end();
