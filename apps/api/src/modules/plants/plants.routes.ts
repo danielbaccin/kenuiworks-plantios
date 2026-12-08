@@ -235,7 +235,20 @@ export async function plantsRoutes(app: FastifyInstance): Promise<void> {
              observations=$12, updated_at=NOW()
            WHERE id=$1
            RETURNING id, sector_id, NULL::uuid AS nucleus_id, species_id, code, name, description, planted_at, latitude, longitude, irrigation_status, status, observations, created_by_user_id, created_at, updated_at`,
-          [before.id, body.sectorId, body.speciesId ?? null, body.code?.trim() || null, body.name?.trim() || null, body.description ?? null, body.plantedAt ?? null, body.latitude ?? null, body.longitude ?? null, body.irrigationStatus ?? "unknown", body.status ?? "active", body.observations ?? null],
+          [
+            before.id,
+            body.sectorId,
+            body.speciesId === undefined ? before.species_id : body.speciesId,
+            body.code === undefined ? before.code : body.code?.trim() || null,
+            body.name === undefined ? before.name : body.name?.trim() || null,
+            body.description === undefined ? before.description : body.description,
+            body.plantedAt === undefined ? before.planted_at : body.plantedAt,
+            body.latitude === undefined ? before.latitude : body.latitude,
+            body.longitude === undefined ? before.longitude : body.longitude,
+            body.irrigationStatus ?? before.irrigation_status,
+            body.status ?? before.status,
+            body.observations === undefined ? before.observations : body.observations,
+          ],
         );
         const after = updated.rows[0]; after.nucleus_id = before.nucleus_id;
         await recordPlantAudit(client, { nucleusId: before.nucleus_id, actorUserId: request.user.sub, plantId: before.id, action: "update", beforeData: before, afterData: after });
