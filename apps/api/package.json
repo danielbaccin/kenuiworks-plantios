@@ -8,11 +8,15 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "admin:create": "node --env-file=../../.env --import tsx/esm src/scripts/create-admin.ts"
   },
   "dependencies": {
+    "@fastify/jwt": "^10.2.9",
+    "@fastify/rate-limit": "^11.3.0",
     "dotenv": "^16.6.1",
     "fastify": "5.12.8",
+    "fastify-plugin": "^6.0.1",
     "pg": "^8.16.3"
   },
   "devDependencies": {
@@ -20,6 +24,5 @@
     "@types/pg": "^8.15.5",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0"
-  },
-  "type": "module"
+  }
 }

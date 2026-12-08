@@ -2,8 +2,11 @@ import "dotenv/config";
 import Fastify from "fastify";
 import { checkDatabaseConnection, pool } from "./config/database.js";
 import { nucleiRoutes } from "./modules/nuclei/nuclei.routes.js";
+import jwtPlugin from "./security/jwt.js";
+import { authRoutes } from "./modules/auth/auth.routes.js";
 
 const app = Fastify({ logger: true });
+
 
 app.get("/health", async () => ({
   status: "ok",
@@ -23,6 +26,8 @@ app.get("/health/database", async (_request, reply) => {
   }
 });
 
+await app.register(jwtPlugin);
+await app.register(authRoutes);
 await app.register(nucleiRoutes);
 
 app.addHook("onClose", async () => {
