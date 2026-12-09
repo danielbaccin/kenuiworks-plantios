@@ -174,6 +174,7 @@ export async function plantsRoutes(app: FastifyInstance): Promise<void> {
       const result = await pool.query<PlantRow>(
         `SELECT ${plantFields} FROM plants p
           INNER JOIN sectors s ON s.id = p.sector_id
+          INNER JOIN nuclei n ON n.id = s.nucleus_id AND n.is_active = TRUE
           INNER JOIN users u ON u.id = $2 AND u.is_active = TRUE
          WHERE p.id = $1 AND s.is_active = TRUE AND (
            u.system_role = 'admin' OR EXISTS (
@@ -205,7 +206,8 @@ export async function plantsRoutes(app: FastifyInstance): Promise<void> {
         const existing = await client.query<PlantRow>(
           `SELECT ${plantFields} FROM plants p
             INNER JOIN sectors s ON s.id = p.sector_id
-            INNER JOIN users u ON u.id = $2 AND u.is_active = TRUE
+            INNER JOIN nuclei n ON n.id = s.nucleus_id AND n.is_active = TRUE
+          INNER JOIN users u ON u.id = $2 AND u.is_active = TRUE
            WHERE p.id = $1 AND p.status <> 'removed' AND s.is_active = TRUE AND (
              u.system_role = 'admin' OR EXISTS (
                SELECT 1 FROM nucleus_members nm WHERE nm.nucleus_id = s.nucleus_id
@@ -280,6 +282,7 @@ export async function plantsRoutes(app: FastifyInstance): Promise<void> {
         await client.query("BEGIN"); started = true;
         const existing = await client.query<PlantRow>(
           `SELECT ${plantFields} FROM plants p INNER JOIN sectors s ON s.id=p.sector_id
+            INNER JOIN nuclei n ON n.id=s.nucleus_id AND n.is_active=TRUE
             INNER JOIN users u ON u.id=$2 AND u.is_active=TRUE
            WHERE p.id=$1 AND p.status <> 'removed' AND s.is_active=TRUE AND (
              u.system_role='admin' OR EXISTS (
