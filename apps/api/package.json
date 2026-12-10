@@ -19,7 +19,9 @@
     "dotenv": "^16.6.1",
     "fastify": "5.12.8",
     "fastify-plugin": "^6.0.1",
-    "pg": "^8.16.3"
+    "pg": "^8.16.3",
+    "@fastify/multipart": "^9.3.0",
+    "minio": "^8.0.5"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
