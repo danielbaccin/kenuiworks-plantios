@@ -7,6 +7,7 @@ import { authRoutes } from "./modules/auth/auth.routes.js";
 import { sectorsRoutes } from "./modules/sectors/sectors.routes.js";
 import { speciesRoutes } from "./modules/species/species.routes.js";
 import { plantsRoutes } from "./modules/plants/plants.routes.js";
+import { careActivitiesRoutes } from "./modules/care-activities/care-activities.routes.js";
 
 const app = Fastify({ logger: true });
 
@@ -35,6 +36,7 @@ await app.register(nucleiRoutes);
 await app.register(sectorsRoutes);
 await app.register(speciesRoutes);
 await app.register(plantsRoutes);
+await app.register(careActivitiesRoutes);
 
 app.addHook("onClose", async () => {
   await pool.end();
