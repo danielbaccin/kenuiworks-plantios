@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import multipart from "@fastify/multipart";
 import type { PoolClient } from "pg";
 import { randomUUID } from "node:crypto";
 import { Client } from "minio";
@@ -85,7 +86,7 @@ function safeExtension(type: string): string {
 }
 
 export async function plantPhotosRoutes(app: FastifyInstance): Promise<void> {
-  await app.register(import("@fastify/multipart"), {
+  await app.register(multipart, {
     limits: { files: 1, fileSize: MAX_FILE_SIZE, fields: 3, parts: 4 },
   });
   await ensureBucket();
