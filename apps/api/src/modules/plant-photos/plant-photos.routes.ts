@@ -211,21 +211,57 @@ export async function plantPhotosRoutes(app: FastifyInstance): Promise<void> {
       if (!plant) return reply.code(404).send({ error: "NOT_FOUND", message: "Planta não encontrada." });
       const allowed = await checkNucleusAccess(request, reply, plant.nucleusId, ["monitor"]);
       if (!allowed) return;
-      const result = await pool.query(
-        `UPDATE plant_photos pp SET is_public = $3
-          FROM media_assets ma
-         WHERE pp.id = $1 AND pp.plant_id = $2 AND ma.id = pp.media_asset_id
-         RETURNING pp.id, pp.is_public`,
-        [request.params.photoId, request.params.plantId, request.body.isPublic],
-      );
-      if (!result.rowCount) return reply.code(404).send({ error: "NOT_FOUND", message: "Foto não encontrada." });
-      await pool.query("UPDATE media_assets SET visibility = $2 WHERE id = (SELECT media_asset_id FROM plant_photos WHERE id = $1)", [request.params.photoId, request.body.isPublic ? "public" : "private"]);
-      await pool.query(
-        `INSERT INTO audit_events (nucleus_id, actor_user_id, entity_type, entity_id, action, after_data)
-         VALUES ($1, $2, 'plant_photo', $3, 'update', $4)`,
-        [plant.nucleusId, request.user.sub, request.params.photoId, { isPublic: request.body.isPublic }],
-      );
-      return reply.send({ data: result.rows[0] });
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const existing = await client.query<{
+          id: string;
+          is_public: boolean;
+          media_asset_id: string;
+          visibility: string;
+        }>(
+          `SELECT pp.id, pp.is_public, pp.media_asset_id, ma.visibility
+             FROM plant_photos pp
+             INNER JOIN media_assets ma ON ma.id = pp.media_asset_id
+            WHERE pp.id = $1 AND pp.plant_id = $2
+            FOR UPDATE OF pp, ma`,
+          [request.params.photoId, request.params.plantId],
+        );
+
+        const photo = existing.rows[0];
+        if (!photo) {
+          await client.query("ROLLBACK");
+          return reply.code(404).send({ error: "NOT_FOUND", message: "Foto não encontrada." });
+        }
+
+        await client.query(
+          "UPDATE plant_photos SET is_public = $2 WHERE id = $1",
+          [photo.id, request.body.isPublic],
+        );
+        await client.query(
+          "UPDATE media_assets SET visibility = $2 WHERE id = $1",
+          [photo.media_asset_id, request.body.isPublic ? "public" : "private"],
+        );
+        await recordPhotoAudit(client, {
+          nucleusId: plant.nucleusId,
+          actorUserId: request.user.sub,
+          photoId: photo.id,
+          action: "update",
+          beforeData: { isPublic: photo.is_public, visibility: photo.visibility },
+          afterData: {
+            isPublic: request.body.isPublic,
+            visibility: request.body.isPublic ? "public" : "private",
+          },
+        });
+
+        await client.query("COMMIT");
+        return reply.send({ data: { id: photo.id, is_public: request.body.isPublic } });
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
     },
   );
 
@@ -269,20 +305,53 @@ export async function plantPhotosRoutes(app: FastifyInstance): Promise<void> {
       if (!plant) return reply.code(404).send({ error: "NOT_FOUND", message: "Planta não encontrada." });
       const allowed = await checkNucleusAccess(request, reply, plant.nucleusId, ["monitor"]);
       if (!allowed) return;
-      const photo = await pool.query<{ media_asset_id: string; bucket_name: string; object_key: string }>(
-        `SELECT ma.id AS media_asset_id, ma.bucket_name, ma.object_key
-           FROM plant_photos pp INNER JOIN media_assets ma ON ma.id = pp.media_asset_id
-          WHERE pp.id = $1 AND pp.plant_id = $2`,
-        [request.params.photoId, request.params.plantId],
-      );
-      if (!photo.rows[0]) return reply.code(404).send({ error: "NOT_FOUND", message: "Foto não encontrada." });
-      await minio.removeObject(photo.rows[0].bucket_name, photo.rows[0].object_key);
       const client = await pool.connect();
+      let photo: { media_asset_id: string; bucket_name: string; object_key: string } | undefined;
       try {
         await client.query("BEGIN");
+        const existing = await client.query<{
+          media_asset_id: string;
+          bucket_name: string;
+          object_key: string;
+          original_name: string | null;
+          content_type: string;
+          size_bytes: string | null;
+          is_cover: boolean;
+          is_public: boolean;
+          caption: string | null;
+        }>(
+          `SELECT ma.id AS media_asset_id, ma.bucket_name, ma.object_key,
+                  ma.original_name, ma.content_type, ma.size_bytes,
+                  pp.is_cover, pp.is_public, pp.caption
+             FROM plant_photos pp
+             INNER JOIN media_assets ma ON ma.id = pp.media_asset_id
+            WHERE pp.id = $1 AND pp.plant_id = $2
+            FOR UPDATE OF pp, ma`,
+          [request.params.photoId, request.params.plantId],
+        );
+        photo = existing.rows[0];
+        if (!photo) {
+          await client.query("ROLLBACK");
+          return reply.code(404).send({ error: "NOT_FOUND", message: "Foto não encontrada." });
+        }
+
         await client.query("DELETE FROM plant_photos WHERE id = $1", [request.params.photoId]);
-        await client.query("DELETE FROM media_assets WHERE id = $1", [photo.rows[0].media_asset_id]);
-        await recordPhotoAudit(client, { nucleusId: plant.nucleusId, actorUserId: request.user.sub, photoId: request.params.photoId, action: "delete", beforeData: photo.rows[0] });
+        await client.query("DELETE FROM media_assets WHERE id = $1", [photo.media_asset_id]);
+        await recordPhotoAudit(client, {
+          nucleusId: plant.nucleusId,
+          actorUserId: request.user.sub,
+          photoId: request.params.photoId,
+          action: "delete",
+          beforeData: {
+            mediaAssetId: photo.media_asset_id,
+            originalName: photo.original_name,
+            contentType: photo.content_type,
+            sizeBytes: photo.size_bytes,
+            isCover: photo.is_cover,
+            isPublic: photo.is_public,
+            caption: photo.caption,
+          },
+        });
         await client.query("COMMIT");
       } catch (error) {
         await client.query("ROLLBACK").catch(() => undefined);
@@ -290,6 +359,19 @@ export async function plantPhotosRoutes(app: FastifyInstance): Promise<void> {
       } finally {
         client.release();
       }
+
+      // PostgreSQL e MinIO não compartilham uma transação distribuída.
+      // Primeiro confirmamos a exclusão lógica/relacional; depois removemos o objeto.
+      // Se a limpeza do MinIO falhar, o registro não volta a apontar para um objeto ausente.
+      try {
+        await minio.removeObject(photo.bucket_name, photo.object_key);
+      } catch (cleanupError) {
+        request.log.error(
+          { err: cleanupError, photoId: request.params.photoId, objectKey: photo.object_key },
+          "Foto removida do banco, mas falhou a limpeza do objeto no MinIO",
+        );
+      }
+
       return reply.code(204).send();
     },
   );
