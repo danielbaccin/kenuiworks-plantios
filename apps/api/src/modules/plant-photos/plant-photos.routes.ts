@@ -306,7 +306,17 @@ export async function plantPhotosRoutes(app: FastifyInstance): Promise<void> {
       const allowed = await checkNucleusAccess(request, reply, plant.nucleusId, ["monitor"]);
       if (!allowed) return;
       const client = await pool.connect();
-      let photo: { media_asset_id: string; bucket_name: string; object_key: string } | undefined;
+      let photo: {
+        media_asset_id: string;
+        bucket_name: string;
+        object_key: string;
+        original_name: string | null;
+        content_type: string;
+        size_bytes: string | null;
+        is_cover: boolean;
+        is_public: boolean;
+        caption: string | null;
+      } | undefined;
       try {
         await client.query("BEGIN");
         const existing = await client.query<{
