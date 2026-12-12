@@ -79,11 +79,6 @@ function dateRange(query: DashboardQuery): { from: string; to: string } {
   return { from, to };
 }
 
-function scopeCondition(nucleusId: string | null, alias = "s"): { sql: string; values: unknown[] } {
-  return nucleusId
-    ? { sql: ` AND ${alias}.nucleus_id = $1`, values: [nucleusId] }
-    : { sql: "", values: [] };
-}
 
 export async function dashboardRoutes(app: FastifyInstance): Promise<void> {
   app.get<{ Querystring: DashboardQuery }>(
