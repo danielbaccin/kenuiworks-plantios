@@ -10,6 +10,7 @@ import { plantsRoutes } from "./modules/plants/plants.routes.js";
 import { careActivitiesRoutes } from "./modules/care-activities/care-activities.routes.js";
 import { plantPhotosRoutes } from "./modules/plant-photos/plant-photos.routes.js";
 import { irrigationRoutes } from "./modules/irrigation/irrigation.routes.js";
+import { qrCodesRoutes } from "./modules/qr-codes/qr-codes.routes.js";
 
 const app = Fastify({ logger: true });
 
@@ -41,6 +42,7 @@ await app.register(plantsRoutes);
 await app.register(careActivitiesRoutes);
 await app.register(plantPhotosRoutes);
 await app.register(irrigationRoutes);
+await app.register(qrCodesRoutes);
 
 app.addHook("onClose", async () => {
   await pool.end();
