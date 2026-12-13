@@ -163,3 +163,15 @@ button{cursor:pointer}
 .detail-updated{text-align:right;color:#a0aaa2;font-size:9px;margin:15px 0 0}
 @media(max-width:900px){.detail-grid{grid-template-columns:1fr}.detail-wide{grid-column:auto}.detail-photos{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.plant-detail-content{padding:20px 14px 30px}.detail-heading{align-items:flex-start}.detail-heading h2{font-size:21px}.detail-heading .status-pill{margin-top:10px;white-space:nowrap}.detail-location{align-items:flex-start;padding:13px}.detail-code{display:none}.detail-card{padding:15px}.detail-fields{gap:15px 12px}.detail-photos{grid-template-columns:1fr 1fr}.detail-photo img{height:125px}.detail-activities article>div>div{flex-direction:column;gap:4px}.detail-updated{text-align:left}}
+
+/* F13.6 — QR Code na ficha da planta */
+.qr-detail{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.qr-preview{width:100%;display:grid;place-items:center;padding:16px;background:#fbfdfb;border:1px solid var(--line);border-radius:10px}
+.qr-preview svg{display:block;width:min(100%,220px);height:auto}
+.qr-placeholder{font-size:11px;color:var(--muted);padding:35px 0}
+.qr-public-url{font-size:10px;color:#6d796f;overflow-wrap:anywhere;margin:0}
+.qr-actions{display:flex;gap:9px;flex-wrap:wrap}
+.qr-actions button{min-height:38px;border:1px solid var(--green);border-radius:8px;background:#fff;padding:8px 13px;color:var(--green);font-size:10px;font-weight:700}
+.qr-actions .qr-download{background:var(--green);color:#fff}
+.qr-actions button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:720px){.qr-preview{padding:12px}.qr-actions{width:100%}.qr-actions button{flex:1}}
