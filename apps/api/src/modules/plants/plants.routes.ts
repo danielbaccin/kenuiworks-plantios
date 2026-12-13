@@ -150,10 +150,10 @@ export async function plantsRoutes(app: FastifyInstance): Promise<void> {
               ORDER BY nm.nucleus_id`,
             [userId],
           );
-          if (memberships.rowCount === 0) {
+          if (memberships.rows.length === 0) {
             return reply.code(403).send({ error: "FORBIDDEN", message: "Você não possui acesso a nenhum núcleo." });
           }
-          if (memberships.rowCount > 1) {
+          if (memberships.rows.length > 1) {
             return reply.code(400).send({ error: "NUCLEUS_REQUIRED", message: "Informe nucleusId para selecionar um núcleo." });
           }
           scopedNucleusId = memberships.rows[0].nucleus_id;
