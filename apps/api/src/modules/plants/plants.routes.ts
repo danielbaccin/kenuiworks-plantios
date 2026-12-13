@@ -89,6 +89,134 @@ async function validatePlantReferences(
 }
 
 export async function plantsRoutes(app: FastifyInstance): Promise<void> {
+  // Lista plantas dentro do escopo autorizado do usuário.
+  app.get<{
+    Querystring: {
+      nucleusId?: string;
+      sectorId?: string;
+      speciesId?: string;
+      status?: PlantStatus;
+      search?: string;
+      page?: number;
+      limit?: number;
+    };
+  }>(
+    "/plants",
+    {
+      schema: {
+        querystring: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            nucleusId: { type: "string", format: "uuid" },
+            sectorId: { type: "string", format: "uuid" },
+            speciesId: { type: "string", format: "uuid" },
+            status: { type: "string", enum: ["active", "needs_attention", "deceased", "removed"] },
+            search: { type: "string", maxLength: 160 },
+            page: { type: "integer", minimum: 1, default: 1 },
+            limit: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      await request.jwtVerify();
+      const userId = request.user.sub;
+      const { nucleusId, sectorId, speciesId, status, search } = request.query;
+      const page = request.query.page ?? 1;
+      const limit = request.query.limit ?? 20;
+      const offset = (page - 1) * limit;
+
+      const userResult = await pool.query<{ system_role: "admin" | "user" }>(
+        "SELECT system_role FROM users WHERE id = $1 AND is_active = TRUE",
+        [userId],
+      );
+      const user = userResult.rows[0];
+      if (!user) {
+        return reply.code(401).send({ error: "UNAUTHORIZED", message: "Usuário inexistente ou inativo." });
+      }
+
+      let scopedNucleusId: string | null = nucleusId ?? null;
+      if (user.system_role !== "admin") {
+        if (nucleusId) {
+          const access = await checkNucleusAccess(request, reply, nucleusId, ["monitor", "collaborator"]);
+          if (!access) return;
+        } else {
+          const memberships = await pool.query<{ nucleus_id: string }>(
+            `SELECT nm.nucleus_id
+               FROM nucleus_members nm
+               INNER JOIN nuclei n ON n.id = nm.nucleus_id AND n.is_active = TRUE
+              WHERE nm.user_id = $1 AND nm.is_active = TRUE
+              ORDER BY nm.nucleus_id`,
+            [userId],
+          );
+          if (memberships.rowCount === 0) {
+            return reply.code(403).send({ error: "FORBIDDEN", message: "Você não possui acesso a nenhum núcleo." });
+          }
+          if (memberships.rowCount > 1) {
+            return reply.code(400).send({ error: "NUCLEUS_REQUIRED", message: "Informe nucleusId para selecionar um núcleo." });
+          }
+          scopedNucleusId = memberships.rows[0].nucleus_id;
+        }
+      }
+
+      const filters = [
+        "($1::uuid IS NULL OR s.nucleus_id = $1)",
+        "($2::uuid IS NULL OR p.sector_id = $2)",
+        "($3::uuid IS NULL OR p.species_id = $3)",
+        "($4::varchar IS NULL OR p.status = $4)",
+        "($5::varchar IS NULL OR p.name ILIKE '%' || $5 || '%' OR p.code ILIKE '%' || $5 || '%' OR ps.common_name ILIKE '%' || $5 || '%')",
+      ];
+      const values = [scopedNucleusId, sectorId ?? null, speciesId ?? null, status ?? null, search?.trim() || null];
+
+      const fromSql = `FROM plants p
+        INNER JOIN sectors s ON s.id = p.sector_id AND s.is_active = TRUE
+        INNER JOIN nuclei n ON n.id = s.nucleus_id AND n.is_active = TRUE
+        LEFT JOIN plant_species ps ON ps.id = p.species_id
+        WHERE ${filters.join(" AND ")}`;
+
+      const [countResult, result] = await Promise.all([
+        pool.query<{ total: string }>(`SELECT COUNT(*)::text AS total ${fromSql}`, values),
+        pool.query(
+          `SELECT
+             p.id,
+             p.sector_id AS "sectorId",
+             s.name AS "sectorName",
+             s.nucleus_id AS "nucleusId",
+             n.name AS "nucleusName",
+             p.species_id AS "speciesId",
+             ps.common_name AS "speciesName",
+             p.code,
+             p.name,
+             p.description,
+             p.planted_at AS "plantedAt",
+             p.latitude,
+             p.longitude,
+             p.irrigation_status AS "irrigationStatus",
+             p.status,
+             p.observations,
+             p.created_at AS "createdAt",
+             p.updated_at AS "updatedAt"
+           ${fromSql}
+           ORDER BY p.created_at DESC, p.id
+           LIMIT $6 OFFSET $7`,
+          [...values, limit, offset],
+        ),
+      ]);
+
+      const total = Number(countResult.rows[0]?.total ?? 0);
+      return reply.send({
+        data: result.rows,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+        },
+      });
+    },
+  );
+
   app.get<{ Params: { nucleusId: string }; Querystring: { status?: PlantStatus; sectorId?: string } }>(
     "/nuclei/:nucleusId/plants",
     {
