@@ -54,8 +54,8 @@ export default function Dashboard() {
   useEffect(() => {
     if (!isAdmin) return;
     let active = true;
-    api<{ data: Nucleus[] }>("nuclei").then((result) => {
-      if (active) setNuclei((result as unknown as { data: Nucleus[] }).data ?? []);
+    api<Nucleus[]>("nuclei").then((result) => {
+      if (active) setNuclei(result);
     }).catch((reason: Error) => { if (active) setError(reason.message); });
     return () => { active = false; };
   }, [isAdmin]);
