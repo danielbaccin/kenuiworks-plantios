@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { PoolClient } from "pg";
 import { pool } from "../../config/database.js";
 import { checkNucleusAccess } from "../../security/authorization.js";
+import { signedPhotoUrl } from "../plant-photos/plant-photos.routes.js";
 
 type PlantStatus = "active" | "needs_attention" | "deceased" | "removed";
 type IrrigationStatus = "yes" | "no" | "unknown";
@@ -292,6 +293,116 @@ export async function plantsRoutes(app: FastifyInstance): Promise<void> {
         }
         throw error;
       } finally { client.release(); }
+    },
+  );
+
+  // Visão consolidada para a página de detalhes da planta.
+  app.get<{ Params: { id: string } }>(
+    "/plants/:id/detail",
+    { schema: { params: { type: "object", required: ["id"], properties: { id: { type: "string", format: "uuid" } } } } },
+    async (request, reply) => {
+      await request.jwtVerify();
+
+      const plantResult = await pool.query(
+        `SELECT
+           p.id, p.sector_id AS "sectorId", p.species_id AS "speciesId",
+           p.code, p.name, p.description, p.planted_at AS "plantedAt",
+           p.latitude, p.longitude, p.irrigation_status AS "irrigationStatus",
+           p.status, p.observations, p.created_at AS "createdAt",
+           p.updated_at AS "updatedAt", p.created_by_user_id AS "createdByUserId",
+           creator.name AS "createdBy",
+           s.name AS "sectorName", s.nucleus_id AS "nucleusId",
+           n.name AS "nucleusName", n.city AS "nucleusCity", n.state AS "nucleusState",
+           ps.common_name AS "speciesName", ps.scientific_name AS "scientificName"
+         FROM plants p
+         INNER JOIN sectors s ON s.id = p.sector_id AND s.is_active = TRUE
+         INNER JOIN nuclei n ON n.id = s.nucleus_id AND n.is_active = TRUE
+         LEFT JOIN plant_species ps ON ps.id = p.species_id
+         LEFT JOIN users creator ON creator.id = p.created_by_user_id
+        WHERE p.id = $1
+        LIMIT 1`,
+        [request.params.id],
+      );
+      const plant = plantResult.rows[0] as (Record<string, unknown> & { nucleusId: string }) | undefined;
+      if (!plant) return reply.code(404).send({ error: "NOT_FOUND", message: "Planta não encontrada." });
+
+      const allowed = await checkNucleusAccess(request, reply, plant.nucleusId, ["monitor", "collaborator"]);
+      if (!allowed) return;
+
+      const [photosResult, activitiesResult, irrigationResult, qrResult, activityCountResult] = await Promise.all([
+        pool.query(
+          `SELECT pp.id, pp.caption, pp.is_cover AS "isCover", pp.is_public AS "isPublic",
+                  pp.taken_at AS "takenAt", pp.created_at AS "createdAt",
+                  pp.created_by_user_id AS "createdByUserId", uploader.name AS "createdBy",
+                  ma.object_key AS "objectKey", ma.original_name AS "originalName",
+                  ma.content_type AS "contentType", ma.size_bytes AS "sizeBytes"
+             FROM plant_photos pp
+             INNER JOIN media_assets ma ON ma.id = pp.media_asset_id
+             LEFT JOIN users uploader ON uploader.id = pp.created_by_user_id
+            WHERE pp.plant_id = $1
+            ORDER BY pp.is_cover DESC, pp.created_at DESC
+            LIMIT 50`,
+          [request.params.id],
+        ),
+        pool.query(
+          `SELECT ca.id, ca.activity_type AS "activityType", ca.title, ca.description,
+                  ca.performed_at AS "performedAt", ca.performed_by AS "performedBy",
+                  ca.recorded_at AS "recordedAt", ca.recorded_by_user_id AS "recordedByUserId",
+                  recorder.name AS "recordedBy", ca.created_at AS "createdAt"
+             FROM care_activities ca
+             LEFT JOIN users recorder ON recorder.id = ca.recorded_by_user_id
+            WHERE ca.plant_id = $1
+            ORDER BY ca.performed_at DESC, ca.created_at DESC
+            LIMIT 50`,
+          [request.params.id],
+        ),
+        pool.query(
+          `SELECT id, system_type AS "systemType", frequency_per_week AS "frequencyPerWeek",
+                  schedule_description AS "scheduleDescription", notes,
+                  updated_by_user_id AS "updatedByUserId", updated_at AS "updatedAt"
+             FROM sector_irrigation_settings
+            WHERE sector_id = $1
+            LIMIT 1`,
+          [plant.sectorId],
+        ),
+        pool.query(
+          `SELECT id, public_token AS token, is_active AS "isActive", created_at AS "createdAt"
+             FROM qr_codes WHERE plant_id = $1 LIMIT 1`,
+          [request.params.id],
+        ),
+        pool.query<{ total: string }>(
+          "SELECT COUNT(*)::text AS total FROM care_activities WHERE plant_id = $1",
+          [request.params.id],
+        ),
+      ]);
+
+      const photos = await Promise.all(photosResult.rows.map(async (photo) => {
+        const { objectKey, ...metadata } = photo as Record<string, unknown> & { objectKey: string };
+        return { ...metadata, url: await signedPhotoUrl(objectKey) };
+      }));
+
+      const qr = qrResult.rows[0] as { id: string; token: string; isActive: boolean; createdAt: Date } | undefined;
+      return reply.send({
+        data: {
+          plant,
+          photos,
+          activities: {
+            data: activitiesResult.rows,
+            total: Number(activityCountResult.rows[0]?.total ?? 0),
+            limit: 50,
+          },
+          irrigation: irrigationResult.rows[0] ?? null,
+          qrCode: qr ? {
+            id: qr.id,
+            targetType: "plant",
+            targetId: request.params.id,
+            token: qr.token,
+            publicPath: `/public/qr/${qr.token}`,
+            isActive: qr.isActive,
+            createdAt: qr.createdAt,
+          } : null,
+        },
+      });
     },
   );
 
