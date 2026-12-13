@@ -164,6 +164,7 @@ export async function plantsRoutes(app: FastifyInstance): Promise<void> {
         "($1::uuid IS NULL OR s.nucleus_id = $1)",
         "($2::uuid IS NULL OR p.sector_id = $2)",
         "($3::uuid IS NULL OR p.species_id = $3)",
+        "($4::varchar IS NOT NULL OR p.status <> 'removed')",
         "($4::varchar IS NULL OR p.status = $4)",
         "($5::varchar IS NULL OR p.name ILIKE '%' || $5 || '%' OR p.code ILIKE '%' || $5 || '%' OR ps.common_name ILIKE '%' || $5 || '%')",
       ];
