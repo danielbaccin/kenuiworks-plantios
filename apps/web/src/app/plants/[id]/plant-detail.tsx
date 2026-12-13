@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import { useRouter } from "next/navigation";
 
 type Plant = {
@@ -15,7 +16,7 @@ type Plant = {
 type Photo = { id: string; caption: string | null; isCover: boolean; takenAt: string | null; createdAt: string; createdBy: string | null; url: string; originalName: string; contentType: string; };
 type Activity = { id: string; activityType: string; title: string; description: string | null; performedAt: string; performedBy: string | null; recordedBy: string | null; };
 type Irrigation = { systemType: string; frequencyPerWeek: number | null; scheduleDescription: string | null; notes: string | null; updatedAt: string; };
-type QrCode = { token: string; publicPath: string; isActive: boolean; createdAt: string; };
+type QrCode = { id: string; token: string; publicPath: string; isActive: boolean; createdAt: string; };
 type Detail = { plant: Plant; photos: Photo[]; activities: { data: Activity[]; total: number; limit: number }; irrigation: Irrigation | null; qrCode: QrCode | null; };
 type User = { name: string; systemRole: "admin" | "user" };
 
@@ -39,9 +40,12 @@ export default function PlantDetail({ plantId }: { plantId: string }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [origin, setOrigin] = useState("");
+  const qrSvgRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
     let active = true;
+    setOrigin(window.location.origin);
     try {
       const saved = localStorage.getItem("plantios_user");
       if (!saved) throw new Error("SESSION_EXPIRED");
@@ -55,6 +59,26 @@ export default function PlantDetail({ plantId }: { plantId: string }) {
       }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [plantId, router]);
+
+  function downloadQrCode() {
+    const svg = qrSvgRef.current;
+    if (!svg) return;
+    const serialized = new XMLSerializer().serializeToString(svg);
+    const blob = new Blob([serialized], { type: "image/svg+xml;charset=utf-8" });
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = `kenuiworks-plantios-qr-${plantId.slice(0, 8)}.svg`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(objectUrl);
+  }
+
+  async function copyPublicLink() {
+    if (!qrCode || !origin) return;
+    await navigator.clipboard.writeText(new URL(qrCode.publicPath, origin).toString());
+  }
 
   async function logout() {
     await fetch("/api/logout", { method: "POST" });
@@ -121,7 +145,7 @@ export default function PlantDetail({ plantId }: { plantId: string }) {
             </section>
             <section className="detail-card">
               <div className="detail-card-heading"><div><h3>QR Code</h3><p>Acesso rápido à ficha</p></div><span>▦</span></div>
-              {qrCode ? <div className="qr-detail"><span className={qrCode.isActive ? "qr-active" : "qr-inactive"}>{qrCode.isActive ? "Ativo" : "Inativo"}</span><p>{qrCode.publicPath}</p><button onClick={() => navigator.clipboard.writeText(new URL(qrCode.publicPath, window.location.origin).toString())}>Copiar link público</button></div> : <p className="detail-empty">Esta planta ainda não possui QR Code.</p>}
+              {qrCode ? <div className="qr-detail"><span className={qrCode.isActive ? "qr-active" : "qr-inactive"}>{qrCode.isActive ? "Ativo" : "Inativo"}</span>{qrCode.isActive ? <><div className="qr-preview">{origin ? <QRCodeSVG ref={qrSvgRef} value={new URL(qrCode.publicPath, origin).toString()} size={220} level="H" includeMargin bgColor="#ffffff" fgColor="#185638" title="QR Code público da planta" /> : <span className="qr-placeholder">Preparando QR Code...</span>}</div><p className="qr-public-url">{origin ? new URL(qrCode.publicPath, origin).toString() : qrCode.publicPath}</p><div className="qr-actions"><button onClick={copyPublicLink} disabled={!origin}>Copiar link público</button><button className="qr-download" onClick={downloadQrCode} disabled={!origin}>Baixar QR Code</button></div></> : <p className="detail-empty">Este QR Code está inativo e não pode ser utilizado.</p>}</div> : <p className="detail-empty">Esta planta ainda não possui QR Code.</p>}
             </section>
           </div>
           <p className="detail-updated">Ficha consultada em {dateLabel(new Date().toISOString(), true)}</p>
