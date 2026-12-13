@@ -1,0 +1,33 @@
+.page{min-height:100vh;background:#f5f8f5;color:#1e2b24;padding:0 20px 28px}
+.header{max-width:900px;height:76px;margin:0 auto;display:flex;align-items:center;gap:11px;border-bottom:1px solid #e5ebe6}
+.brandMark{width:34px;height:34px;border-radius:11px;background:#26764b;color:#fff;display:grid;place-items:center;font:800 19px Manrope,sans-serif}
+.brandText{font:700 11px "DM Sans",sans-serif;letter-spacing:1.4px}
+.brandText span{display:block;color:#7d8980;font-weight:500;letter-spacing:2px;margin-top:3px}
+.publicTag{margin-left:auto;font-size:9px;letter-spacing:1.3px;font-weight:700;color:#26764b;background:#e8f2eb;border-radius:20px;padding:8px 11px}
+.content{max-width:760px;margin:42px auto 30px}
+.plantCard,.stateCard{background:#fff;border:1px solid #e5ebe6;border-radius:18px;padding:clamp(22px,5vw,40px);box-shadow:0 8px 30px #1d402008}
+.cardEyebrow{font-size:9px;font-weight:700;letter-spacing:1.8px;color:#26764b;margin-bottom:13px}
+.titleRow{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.titleRow h1,.stateCard h1{font:800 clamp(24px,5vw,34px)/1.15 Manrope,sans-serif;letter-spacing:-1px;margin:0}
+.species{font-size:14px;color:#77827b;margin:9px 0 0}
+.status{flex:none;background:#eaf4ed;color:#26764b;border-radius:20px;padding:7px 11px;font-size:11px;font-weight:700}
+.locationCard{display:flex;align-items:center;gap:14px;background:#f7faf7;border:1px solid #e9efea;border-radius:12px;padding:17px;margin-top:25px}
+.locationIcon{width:38px;height:38px;border-radius:11px;background:#e8f2eb;color:#26764b;display:grid;place-items:center;font-size:22px}
+.locationCard strong{font-size:14px}.locationCard p{margin:4px 0;color:#77827b;font-size:12px}.locationCard small{color:#77827b;font-size:11px}
+.infoSection{padding-top:28px}.infoSection h2{font:700 16px Manrope,sans-serif;margin:0 0 18px}
+.infoGrid{display:grid;grid-template-columns:1fr 1fr;gap:20px 18px}
+.infoGrid div,.description{display:flex;flex-direction:column;gap:5px;min-width:0}
+.infoGrid span,.description span{font-size:11px;color:#89948c}
+.infoGrid strong{font-size:13px;overflow-wrap:anywhere}
+.description{border-top:1px solid #edf1ed;margin-top:22px;padding-top:18px}
+.description p,.sectorText{font-size:13px;line-height:1.7;color:#5f6c63;margin:0}
+.cardFooter{border-top:1px solid #edf1ed;margin-top:28px;padding-top:16px;color:#929d94;font-size:10px;line-height:1.6}
+.stateCard{min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.stateCard h1{font-size:23px;margin-top:15px}
+.stateCard p{max-width:440px;color:#77827b;font-size:13px;line-height:1.7;margin:10px 0 0}
+.stateIcon{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#fff2e8;color:#a85e25;font-size:22px;font-weight:700}
+.spinner{width:30px;height:30px;border:3px solid #e4eee7;border-top-color:#26764b;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.retryButton{margin-top:18px;border:0;border-radius:9px;background:#26764b;color:#fff;padding:11px 17px;font-weight:700;font-size:12px}
+.footer{max-width:760px;margin:0 auto;text-align:center;color:#9aa49d;font-size:10px}
+@media(max-width:540px){.page{padding:0 13px 22px}.header{height:66px}.publicTag{font-size:8px;padding:7px 8px}.content{margin:22px auto}.plantCard,.stateCard{border-radius:14px;padding:22px 18px}.titleRow{display:block}.status{display:inline-block;margin-top:13px}.infoGrid{grid-template-columns:1fr;gap:15px}.locationCard{padding:14px}}
