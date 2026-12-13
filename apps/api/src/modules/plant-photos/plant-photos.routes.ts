@@ -46,7 +46,7 @@ async function ensureBucket(): Promise<void> {
   }
 }
 
-async function signedPhotoUrl(objectKey: string): Promise<string> {
+export async function signedPhotoUrl(objectKey: string): Promise<string> {
   return minio.presignedGetObject(bucket, objectKey, URL_EXPIRY_SECONDS);
 }
 
