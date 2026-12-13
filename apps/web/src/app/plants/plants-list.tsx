@@ -158,12 +158,12 @@ export default function PlantsList() {
           <section className="plants-stats">
             <article><span>Total encontrado</span><strong>{total}</strong></article>
             <article><span>Ativas nesta página</span><strong>{activeCount}</strong></article>
-            <article><span>Precisam de atenção</span><strong>{attentionCount}</strong></article>
+            <article><span>Atenção nesta página</span><strong>{attentionCount}</strong></article>
           </section>
           <section className="plants-toolbar">
             {isAdmin && <label>Núcleo<select value={selectedNucleus} onChange={(event) => { setSelectedNucleus(event.target.value); setSectorId(""); setPage(1); }}><option value="">Todos os núcleos</option>{nuclei.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.city}/{item.state}</option>)}</select></label>}
             <form className="plants-search" onSubmit={submitSearch}><label htmlFor="plant-search">Buscar plantas</label><div><input id="plant-search" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="Nome, código ou espécie..." /><button type="submit">Buscar</button></div></form>
-            <label>Setor<select value={sectorId} onChange={(event) => { setSectorId(event.target.value); setPage(1); }}><option value="">Todos os setores</option>{sectors.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+            <label>Setor<select disabled={isAdmin && !selectedNucleus} value={sectorId} onChange={(event) => { setSectorId(event.target.value); setPage(1); }}><option value="">Todos os setores</option>{sectors.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
             <label>Espécie<select value={speciesId} onChange={(event) => { setSpeciesId(event.target.value); setPage(1); }}><option value="">Todas as espécies</option>{species.map((item) => <option key={item.id} value={item.id}>{item.common_name}</option>)}</select></label>
             <label>Status<select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="">Todos os status</option><option value="active">Ativa</option><option value="needs_attention">Precisa de atenção</option><option value="deceased">Falecida</option><option value="removed">Removida</option></select></label>
             <button className="clear-filters" type="button" onClick={resetFilters}>Limpar filtros</button>
