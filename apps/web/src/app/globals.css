@@ -112,3 +112,66 @@ button{cursor:pointer}
   .plants-pagination{padding:12px}.plants-pagination button{padding:0 9px}
   .sidebar .side-section-label{display:block;padding:12px 2px 5px}.sidebar .side-link{display:flex;height:34px;margin:3px 0;padding:0 8px;font-size:11px}.sidebar .sidebar-brand{padding-bottom:6px}
 }
+
+
+/* F13.4 — Plant detail */
+.detail-loading{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:12px;color:var(--muted);font-size:13px}
+.plant-detail-content{padding-top:25px}
+.detail-back{border:0;background:transparent;color:var(--green);font-size:11px;font-weight:700;padding:0;margin:0 0 20px}
+.detail-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.detail-heading h2{font:800 25px Manrope,sans-serif;letter-spacing:-.8px;margin:7px 0 4px}
+.detail-heading p{margin:0;color:var(--muted);font-size:12px}
+.detail-location{display:flex;align-items:center;gap:12px;padding:15px 18px;background:#fff;border:1px solid var(--line);border-radius:11px;margin-bottom:16px}
+.detail-location>span:first-child{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:var(--green-soft);color:var(--green);font-size:20px}
+.detail-location>div{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.detail-location b{font-size:12px}.detail-location small{font-size:10px;color:var(--muted)}
+.detail-code{font-size:10px;color:#89948c}
+.detail-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:15px;align-items:start}
+.detail-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:19px;min-width:0}
+.detail-wide{grid-column:1/-1}
+.detail-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}
+.detail-card-heading h3{font:700 14px Manrope,sans-serif;margin:0 0 5px}
+.detail-card-heading p{font-size:10px;color:#98a29a;margin:0}
+.detail-card-heading>span{width:31px;height:31px;border-radius:9px;background:var(--green-soft);color:var(--green);display:grid;place-items:center}
+.detail-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 20px}
+.detail-fields>div,.irrigation-detail>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.detail-fields small,.irrigation-detail small,.detail-note small{font-size:9px;color:#98a29a}
+.detail-fields b,.irrigation-detail b{font-size:11px;font-weight:600;overflow-wrap:anywhere}
+.detail-note{border-top:1px solid var(--line);margin-top:17px;padding-top:14px}
+.detail-note p,.irrigation-detail p{font-size:11px;line-height:1.6;color:#68756c;margin:6px 0 0;white-space:pre-wrap}
+.irrigation-detail{display:flex;flex-direction:column;gap:15px}
+.detail-empty{font-size:11px;color:#9aa49d;padding:8px 0;line-height:1.6}
+.detail-photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.detail-photo{position:relative;display:block;border:1px solid var(--line);border-radius:9px;overflow:hidden;text-decoration:none;color:var(--ink);min-width:0}
+.detail-photo img{display:block;width:100%;height:160px;object-fit:cover;background:#f0f3f0}
+.detail-photo>div{display:flex;flex-direction:column;gap:5px;padding:10px}
+.detail-photo b{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-photo small{font-size:9px;color:#89948c}
+.photo-cover{position:absolute;top:9px;left:9px;background:#fff;border-radius:20px;padding:5px 8px;font-size:9px;color:var(--green);font-weight:700}
+.detail-activities{display:flex;flex-direction:column;gap:0}
+.detail-activities article{display:flex;gap:12px;padding:0 0 17px}
+.detail-activities article:last-child{padding-bottom:0}
+.detail-activities article>div{flex:1;min-width:0}
+.detail-activities article>div>div{display:flex;justify-content:space-between;gap:12px}
+.detail-activities b{font-size:11px}.detail-activities time{font-size:9px;color:#98a29a;white-space:nowrap}
+.detail-activities small{display:block;font-size:9px;color:#89948c;margin-top:5px}
+.detail-activities p{font-size:10px;color:#68756c;margin:6px 0 0;line-height:1.5}
+.qr-detail p{font-size:10px;color:#6d796f;overflow-wrap:anywhere}
+.qr-active,.qr-inactive{display:inline-flex;border-radius:20px;padding:5px 9px;font-size:9px;font-weight:700;background:#eaf4ed;color:#26764b}
+.qr-inactive{background:#fff0ee;color:#a34c42}
+.qr-detail button{border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px 11px;color:var(--green);font-size:10px;font-weight:700}
+.detail-updated{text-align:right;color:#a0aaa2;font-size:9px;margin:15px 0 0}
+@media(max-width:900px){.detail-grid{grid-template-columns:1fr}.detail-wide{grid-column:auto}.detail-photos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.plant-detail-content{padding:20px 14px 30px}.detail-heading{align-items:flex-start}.detail-heading h2{font-size:21px}.detail-heading .status-pill{margin-top:10px;white-space:nowrap}.detail-location{align-items:flex-start;padding:13px}.detail-code{display:none}.detail-card{padding:15px}.detail-fields{gap:15px 12px}.detail-photos{grid-template-columns:1fr 1fr}.detail-photo img{height:125px}.detail-activities article>div>div{flex-direction:column;gap:4px}.detail-updated{text-align:left}}
+
+/* F13.6 — QR Code na ficha da planta */
+.qr-detail{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.qr-preview{width:100%;display:grid;place-items:center;padding:16px;background:#fbfdfb;border:1px solid var(--line);border-radius:10px}
+.qr-preview svg{display:block;width:min(100%,220px);height:auto}
+.qr-placeholder{font-size:11px;color:var(--muted);padding:35px 0}
+.qr-public-url{font-size:10px;color:#6d796f;overflow-wrap:anywhere;margin:0}
+.qr-actions{display:flex;gap:9px;flex-wrap:wrap}
+.qr-actions button{min-height:38px;border:1px solid var(--green);border-radius:8px;background:#fff;padding:8px 13px;color:var(--green);font-size:10px;font-weight:700}
+.qr-actions .qr-download{background:var(--green);color:#fff}
+.qr-actions button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:720px){.qr-preview{padding:12px}.qr-actions{width:100%}.qr-actions button{flex:1}}
