@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { useRouter } from "next/navigation";
 
@@ -80,7 +80,7 @@ export default function PlantDetail({ plantId }: { plantId: string }) {
     URL.revokeObjectURL(objectUrl);
   }
 
-  async function uploadPhoto(event: React.FormEvent<HTMLFormElement>) {
+  async function uploadPhoto(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!photoFile || !detail) return;
     setUploadingPhoto(true); setPhotoError("");
@@ -144,7 +144,7 @@ export default function PlantDetail({ plantId }: { plantId: string }) {
             <div><span className="eyebrow">FICHA DO PLANTIO</span><h2>{plant.name || plant.code || "Planta sem identificação"}</h2><p>{plant.speciesName ?? "Espécie não informada"}{plant.scientificName ? ` · ${plant.scientificName}` : ""}</p></div>
             <div className="detail-heading-actions"><button className="plant-create-button" type="button" onClick={() => router.push(`/plants/${plant.id}/edit`)}>Editar planta</button><span className={`status-pill status-${plant.status}`}>{statusLabels[plant.status]}</span></div>
           </div>
-          <section className="detail-location"><span>⌖</span><div><b>{plant.nucleusName}</b><small>{location || "Localização não informada"} · {plant.sectorName}</small></div><span className="detail-code">{plant.code ? `Código: ${plant.code}` : `ID ${plant.id.slice(0,8)}`}</span></section>
+          <section className="detail-location"><span>⌖</span><div><b>{plant.nucleusName}</b><small>{location || "Localização não informada"} · {plant.sectorName}</small>{plant.latitude != null && plant.longitude != null && <a className="plant-map-link" href={`https://www.google.com/maps?q=${plant.latitude},${plant.longitude}`} target="_blank" rel="noreferrer">Ver coordenadas no mapa ↗</a>}</div><span className="detail-code">{plant.code ? `Código: ${plant.code}` : `ID ${plant.id.slice(0,8)}`}</span></section>
           <div className="detail-grid">
             <section className="detail-card detail-main-card">
               <div className="detail-card-heading"><div><h3>Informações da planta</h3><p>Identificação e acompanhamento</p></div><span>♧</span></div>
