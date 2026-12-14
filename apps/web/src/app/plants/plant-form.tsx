@@ -11,9 +11,9 @@ type PlantStatus = "active" | "needs_attention" | "deceased" | "removed";
 type IrrigationStatus = "yes" | "no" | "unknown";
 type PlantFormValues = {
   sectorId: string; speciesId: string; code: string; name: string; description: string;
-  plantedAt: string; irrigationStatus: IrrigationStatus; status: PlantStatus; observations: string;
+  plantedAt: string; latitude: string; longitude: string; irrigationStatus: IrrigationStatus; status: PlantStatus; observations: string;
 };
-type PlantDetailResponse = { data: { plant: { sectorId: string; speciesId: string | null; code: string | null; name: string | null; description: string | null; plantedAt: string | null; irrigationStatus: IrrigationStatus; status: PlantStatus; observations: string | null; nucleusId: string } } };
+type PlantDetailResponse = { data: { plant: { sectorId: string; speciesId: string | null; code: string | null; name: string | null; description: string | null; plantedAt: string | null; latitude: number | string | null; longitude: number | string | null; irrigationStatus: IrrigationStatus; status: PlantStatus; observations: string | null; nucleusId: string } } };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api/backend/${path}`, { ...init, cache: "no-store", headers: { "content-type": "application/json", ...init?.headers } });
@@ -24,7 +24,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 const emptyValues: PlantFormValues = {
-  sectorId: "", speciesId: "", code: "", name: "", description: "", plantedAt: "",
+  sectorId: "", speciesId: "", code: "", name: "", description: "", plantedAt: "", latitude: "", longitude: "",
   irrigationStatus: "unknown", status: "active", observations: "",
 };
 
@@ -39,6 +39,7 @@ export default function PlantForm({ plantId }: { plantId?: string }) {
   const [values, setValues] = useState<PlantFormValues>(emptyValues);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [locating, setLocating] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -67,7 +68,7 @@ export default function PlantForm({ plantId }: { plantId?: string }) {
           setValues({
             sectorId: plant.sectorId, speciesId: plant.speciesId ?? "", code: plant.code ?? "",
             name: plant.name ?? "", description: plant.description ?? "",
-            plantedAt: plant.plantedAt?.slice(0, 10) ?? "", irrigationStatus: plant.irrigationStatus,
+            plantedAt: plant.plantedAt?.slice(0, 10) ?? "", latitude: plant.latitude == null ? "" : String(plant.latitude), longitude: plant.longitude == null ? "" : String(plant.longitude), irrigationStatus: plant.irrigationStatus,
             status: plant.status, observations: plant.observations ?? "",
           });
         } else if (currentUser.systemRole === "admin") {
@@ -102,10 +103,42 @@ export default function PlantForm({ plantId }: { plantId?: string }) {
     setValues((current) => ({ ...current, [key]: value }));
   }
 
+  function captureLocation() {
+    if (!navigator.geolocation) {
+      setError("Este dispositivo ou navegador não oferece geolocalização.");
+      return;
+    }
+    setLocating(true); setError("");
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        update("latitude", position.coords.latitude.toFixed(7));
+        update("longitude", position.coords.longitude.toFixed(7));
+        setLocating(false);
+      },
+      (reason) => {
+        setError(reason.code === reason.PERMISSION_DENIED
+          ? "Permita o acesso à localização no navegador para capturar as coordenadas."
+          : reason.code === reason.TIMEOUT
+            ? "A captura demorou demais. Tente novamente em um local com melhor sinal."
+            : "Não foi possível obter a localização deste dispositivo.");
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
+    );
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!nucleusId) { setError("Selecione um núcleo."); return; }
     if (!values.sectorId) { setError("Selecione um setor."); return; }
+    const hasLatitude = values.latitude.trim() !== "";
+    const hasLongitude = values.longitude.trim() !== "";
+    if (hasLatitude !== hasLongitude) { setError("Informe latitude e longitude juntas."); return; }
+    const latitude = hasLatitude ? Number(values.latitude) : null;
+    const longitude = hasLongitude ? Number(values.longitude) : null;
+    if (hasLatitude && (!Number.isFinite(latitude) || latitude! < -90 || latitude! > 90 || !Number.isFinite(longitude) || longitude! < -180 || longitude! > 180)) {
+      setError("Informe coordenadas válidas (latitude entre -90 e 90; longitude entre -180 e 180)."); return;
+    }
     setSaving(true); setError("");
     const body = {
       sectorId: values.sectorId,
@@ -114,6 +147,7 @@ export default function PlantForm({ plantId }: { plantId?: string }) {
       name: values.name.trim() || null,
       description: values.description.trim() || null,
       plantedAt: values.plantedAt || null,
+      latitude, longitude,
       irrigationStatus: values.irrigationStatus,
       status: values.status,
       observations: values.observations.trim() || null,
@@ -172,7 +206,16 @@ export default function PlantForm({ plantId }: { plantId?: string }) {
               <label>Descrição<textarea rows={3} maxLength={2000} value={values.description} onChange={(event) => update("description", event.target.value)} placeholder="Características ou informações sobre a planta..." /></label>
             </section>
             <section className="plant-form-section">
-              <div className="plant-form-section-title"><span>02</span><div><h3>Acompanhamento</h3><p>Situação atual da planta e informações de cuidado.</p></div></div>
+              <div className="plant-form-section-title"><span>02</span><div><h3>Geolocalização</h3><p>Registre o ponto onde a planta está localizada.</p></div></div>
+              <div className="plant-form-info"><b>Captura pelo dispositivo</b><p>Use o GPS do celular ou informe as coordenadas manualmente. O navegador solicitará sua autorização.</p></div>
+              <div className="plant-form-grid">
+                <label>Latitude<input inputMode="decimal" value={values.latitude} onChange={(event) => update("latitude", event.target.value)} placeholder="-3.7319" /></label>
+                <label>Longitude<input inputMode="decimal" value={values.longitude} onChange={(event) => update("longitude", event.target.value)} placeholder="-38.5267" /></label>
+              </div>
+              <div className="plant-location-actions"><button type="button" onClick={captureLocation} disabled={locating || saving}>{locating ? "Obtendo localização..." : "⌖ Capturar minha localização"}</button>{values.latitude && values.longitude && <span>Coordenadas preenchidas</span>}</div>
+            </section>
+            <section className="plant-form-section">
+              <div className="plant-form-section-title"><span>03</span><div><h3>Acompanhamento</h3><p>Situação atual da planta e informações de cuidado.</p></div></div>
               <div className="plant-form-grid">
                 <label>Status<select value={values.status} onChange={(event) => update("status", event.target.value as PlantStatus)}><option value="active">Ativa</option><option value="needs_attention">Precisa de atenção</option><option value="deceased">Falecida</option></select></label>
                 <label>Recebe irrigação?<select value={values.irrigationStatus} onChange={(event) => update("irrigationStatus", event.target.value as IrrigationStatus)}><option value="unknown">Não informado</option><option value="yes">Sim</option><option value="no">Não</option></select></label>
