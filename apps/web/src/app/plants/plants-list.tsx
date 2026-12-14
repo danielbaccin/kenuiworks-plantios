@@ -154,7 +154,7 @@ export default function PlantsList() {
       <section className="dashboard-main">
         <header className="topbar"><div><span className="eyebrow">KENUIWORKS PLANTIOS</span><h1>Plantios</h1></div><div className="topbar-user"><span className="online-dot" />{user?.name}</div></header>
         <div className="content-area plants-content">
-          <div className="plants-heading"><div><h2>Plantas cadastradas</h2><p>Acompanhe as plantas dos núcleos e setores sob sua responsabilidade.</p></div><span className="plants-count">{total} {total === 1 ? "planta" : "plantas"}</span></div>
+          <div className="plants-heading"><div><h2>Plantas cadastradas</h2><p>Acompanhe as plantas dos núcleos e setores sob sua responsabilidade.</p></div><div className="plants-heading-actions"><span className="plants-count">{total} {total === 1 ? "planta" : "plantas"}</span><button className="plant-create-button" type="button" onClick={() => router.push("/plants/new")}>+ Cadastrar planta</button></div></div>
           <section className="plants-stats">
             <article><span>Total encontrado</span><strong>{total}</strong></article>
             <article><span>Ativas nesta página</span><strong>{activeCount}</strong></article>

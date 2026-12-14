@@ -175,3 +175,40 @@ button{cursor:pointer}
 .qr-actions .qr-download{background:var(--green);color:#fff}
 .qr-actions button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:720px){.qr-preview{padding:12px}.qr-actions{width:100%}.qr-actions button{flex:1}}
+
+
+/* F14 — cadastro e edição de plantas */
+.plants-heading-actions,.detail-heading-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.plant-create-button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border:0;border-radius:9px;background:var(--green);color:#fff;font-size:12px;font-weight:700;text-decoration:none;cursor:pointer}
+.plant-create-button:hover{filter:brightness(.94)}
+.plant-form-content{max-width:1120px}
+.plant-form{display:flex;flex-direction:column;gap:16px}
+.plant-form-section{background:#fff;border:1px solid var(--line);border-radius:13px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.plant-form-section-title{display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.plant-form-section-title>span{width:34px;height:34px;border-radius:10px;background:var(--green-soft);color:var(--green);display:grid;place-items:center;font-size:11px;font-weight:800}
+.plant-form-section-title h3{font:700 14px Manrope,sans-serif;margin:0 0 4px}
+.plant-form-section-title p{font-size:11px;color:var(--muted);margin:0}
+.plant-form label{display:flex;flex-direction:column;gap:7px;color:#657169;font-size:11px;font-weight:700;min-width:0}
+.plant-form label>span{display:inline;color:#bd594e}
+.plant-form input,.plant-form select,.plant-form textarea{width:100%;min-width:0;border:1px solid #dfe7e0;border-radius:9px;background:#fff;padding:11px 12px;color:var(--ink);font:inherit;font-size:13px;outline:none}
+.plant-form input,.plant-form select{min-height:44px}
+.plant-form textarea{resize:vertical;line-height:1.5}
+.plant-form input:focus,.plant-form select:focus,.plant-form textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px #26764b18}
+.plant-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.plant-form-info{padding:15px 17px;border:1px solid #dcebe0;background:#f1f8f3;border-radius:10px;color:var(--green-dark)}
+.plant-form-info b{font-size:12px}.plant-form-info p{font-size:11px;margin:5px 0 0;color:#65796a}
+.plant-form-actions{display:flex;justify-content:flex-end;gap:10px;padding:5px 0 24px}
+.plant-form-actions button{min-height:43px;padding:0 18px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer}
+.plant-form-actions button[type=submit]{border:0;background:var(--green);color:#fff}
+.plant-form-actions button:disabled{opacity:.55;cursor:not-allowed}
+.plant-form-cancel{border:1px solid var(--line);background:#fff;color:#657169}
+.detail-heading-actions{flex-direction:column;align-items:flex-end}
+@media(max-width:760px){
+ .plants-heading-actions{width:100%;justify-content:space-between}
+ .plant-create-button{min-height:46px;padding:0 15px}
+ .plant-form-section{padding:17px}
+ .plant-form-grid{grid-template-columns:1fr}
+ .plant-form-actions{position:sticky;bottom:0;background:#f6f8f5;padding:12px 0 calc(12px + env(safe-area-inset-bottom));z-index:5}
+ .plant-form-actions button{flex:1;min-height:48px}
+ .detail-heading-actions{align-items:flex-start}
+}
