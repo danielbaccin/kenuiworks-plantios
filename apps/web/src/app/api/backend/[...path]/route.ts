@@ -20,9 +20,10 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if (token) headers.set("authorization", `Bearer ${token}`);
 
   const isLogin = path.join("/") === "auth/login" && request.method === "POST";
+  // Preserve binary multipart payloads (photos) instead of decoding them as text.
   const body = request.method === "GET" || request.method === "HEAD"
     ? undefined
-    : await request.text();
+    : await request.arrayBuffer();
 
   const upstream = await fetch(target, {
     method: request.method,
