@@ -1,0 +1,189 @@
+"use client";
+
+import { FormEvent, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+
+type User = { id: string; name: string; systemRole: "admin" | "user" };
+type Nucleus = { id: string; name: string; city: string; state: string };
+type Sector = { id: string; name: string };
+type Species = { id: string; common_name: string; scientific_name?: string | null };
+type PlantStatus = "active" | "needs_attention" | "deceased" | "removed";
+type IrrigationStatus = "yes" | "no" | "unknown";
+type PlantFormValues = {
+  sectorId: string; speciesId: string; code: string; name: string; description: string;
+  plantedAt: string; irrigationStatus: IrrigationStatus; status: PlantStatus; observations: string;
+};
+type PlantDetailResponse = { data: { plant: { sectorId: string; speciesId: string | null; code: string | null; name: string | null; description: string | null; plantedAt: string | null; irrigationStatus: IrrigationStatus; status: PlantStatus; observations: string | null; nucleusId: string } } };
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/api/backend/${path}`, { ...init, cache: "no-store", headers: { "content-type": "application/json", ...init?.headers } });
+  if (response.status === 401) throw new Error("SESSION_EXPIRED");
+  const payload = await response.json().catch(() => ({})) as { data?: T; message?: string };
+  if (!response.ok) throw new Error(payload.message ?? "Não foi possível concluir a operação.");
+  return payload as T;
+}
+
+const emptyValues: PlantFormValues = {
+  sectorId: "", speciesId: "", code: "", name: "", description: "", plantedAt: "",
+  irrigationStatus: "unknown", status: "active", observations: "",
+};
+
+export default function PlantForm({ plantId }: { plantId?: string }) {
+  const router = useRouter();
+  const editing = Boolean(plantId);
+  const [user, setUser] = useState<User | null>(null);
+  const [nuclei, setNuclei] = useState<Nucleus[]>([]);
+  const [sectors, setSectors] = useState<Sector[]>([]);
+  const [species, setSpecies] = useState<Species[]>([]);
+  const [nucleusId, setNucleusId] = useState("");
+  const [values, setValues] = useState<PlantFormValues>(emptyValues);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    async function initialize() {
+      try {
+        const saved = localStorage.getItem("plantios_user");
+        if (!saved) throw new Error("SESSION_EXPIRED");
+        const currentUser = JSON.parse(saved) as User;
+        if (active) setUser(currentUser);
+        const [speciesPayload, nucleiPayload] = await Promise.all([
+          request<{ data: Species[] }>("plant-species"),
+          currentUser.systemRole === "admin"
+            ? request<{ data: Nucleus[] }>("nuclei")
+            : Promise.resolve(null),
+        ]);
+        if (!active) return;
+        setSpecies(speciesPayload.data);
+        if (nucleiPayload) setNuclei(nucleiPayload.data);
+
+        if (editing && plantId) {
+          const detail = await request<PlantDetailResponse>(`plants/${plantId}/detail`);
+          if (!active) return;
+          const plant = detail.data.plant;
+          setNucleusId(plant.nucleusId);
+          setValues({
+            sectorId: plant.sectorId, speciesId: plant.speciesId ?? "", code: plant.code ?? "",
+            name: plant.name ?? "", description: plant.description ?? "",
+            plantedAt: plant.plantedAt?.slice(0, 10) ?? "", irrigationStatus: plant.irrigationStatus,
+            status: plant.status, observations: plant.observations ?? "",
+          });
+        } else if (currentUser.systemRole === "admin") {
+          // Administradores escolhem o núcleo antes de selecionar o setor.
+        } else {
+          const summary = await request<{ data: { nucleusId: string | null } }>("dashboard/summary");
+          if (!summary.data.nucleusId) throw new Error("Não foi possível identificar seu núcleo.");
+          setNucleusId(summary.data.nucleusId);
+        }
+      } catch (reason) {
+        const message = reason instanceof Error ? reason.message : "Erro ao preparar o formulário.";
+        if (message === "SESSION_EXPIRED") router.replace("/login");
+        else if (active) setError(message);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void initialize();
+    return () => { active = false; };
+  }, [editing, plantId, router]);
+
+  useEffect(() => {
+    let active = true;
+    if (!nucleusId) { setSectors([]); return; }
+    request<{ data: Sector[] }>(`nuclei/${nucleusId}/sectors`)
+      .then((payload) => { if (active) setSectors(payload.data); })
+      .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : "Não foi possível carregar os setores."); });
+    return () => { active = false; };
+  }, [nucleusId]);
+
+  function update<K extends keyof PlantFormValues>(key: K, value: PlantFormValues[K]) {
+    setValues((current) => ({ ...current, [key]: value }));
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!nucleusId) { setError("Selecione um núcleo."); return; }
+    if (!values.sectorId) { setError("Selecione um setor."); return; }
+    setSaving(true); setError("");
+    const body = {
+      sectorId: values.sectorId,
+      speciesId: values.speciesId || null,
+      code: values.code.trim() || null,
+      name: values.name.trim() || null,
+      description: values.description.trim() || null,
+      plantedAt: values.plantedAt || null,
+      irrigationStatus: values.irrigationStatus,
+      status: values.status,
+      observations: values.observations.trim() || null,
+    };
+    try {
+      if (editing && plantId) {
+        await request(`plants/${plantId}`, { method: "PUT", body: JSON.stringify(body) });
+        router.push(`/plants/${plantId}`);
+      } else {
+        const result = await request<{ data: { id: string }; qrCode: { publicPath: string } }>(`nuclei/${nucleusId}/plants`, { method: "POST", body: JSON.stringify(body) });
+        router.push(`/plants/${result.data.id}`);
+      }
+      router.refresh();
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "Não foi possível salvar a planta.";
+      if (message === "SESSION_EXPIRED") router.replace("/login");
+      else setError(message);
+    } finally { setSaving(false); }
+  }
+
+  async function logout() {
+    await fetch("/api/logout", { method: "POST" });
+    localStorage.removeItem("plantios_user");
+    router.replace("/login");
+  }
+
+  if (loading) return <main className="detail-loading"><span className="spinner" />Carregando formulário...</main>;
+
+  return (
+    <main className="dashboard-shell">
+      <aside className="sidebar">
+        <div className="sidebar-brand"><span className="brand-mark">K</span><span>KENUIWORKS <b>PLANTIOS</b></span></div>
+        <div className="side-section-label">MENU PRINCIPAL</div>
+        <a className="side-link" href="/dashboard"><span>▦</span> Visão geral</a>
+        <a className="side-link active" href="/plants"><span>♧</span> Plantios</a>
+        <div className="side-link muted-link"><span>▤</span> Atividades <small>em breve</small></div>
+        <div className="sidebar-bottom"><div className="avatar">{user?.name?.slice(0, 1).toUpperCase() ?? "U"}</div><div className="user-mini"><b>{user?.name ?? "Usuário"}</b><span>{user?.systemRole === "admin" ? "Administrador geral" : "Equipe do núcleo"}</span></div><button className="icon-button" onClick={logout} aria-label="Sair">↪</button></div>
+      </aside>
+      <section className="dashboard-main">
+        <header className="topbar"><div><span className="eyebrow">KENUIWORKS PLANTIOS</span><h1>{editing ? "Editar planta" : "Cadastrar planta"}</h1></div><div className="topbar-user"><span className="online-dot" />{user?.name}</div></header>
+        <div className="content-area plant-form-content">
+          <button className="detail-back" type="button" onClick={() => router.push(editing && plantId ? `/plants/${plantId}` : "/plants")}>← Voltar</button>
+          <div className="plants-heading"><div><h2>{editing ? "Atualizar informações" : "Nova planta"}</h2><p>Preencha os dados para registrar o plantio.</p></div></div>
+          {error && <div className="notice-error" role="alert">{error}</div>}
+          <form className="plant-form" onSubmit={submit}>
+            <section className="plant-form-section">
+              <div className="plant-form-section-title"><span>01</span><div><h3>Localização e identificação</h3><p>Defina onde a planta está localizada.</p></div></div>
+              {user?.systemRole === "admin" && <label>Núcleo<select required value={nucleusId} onChange={(event) => { setNucleusId(event.target.value); update("sectorId", ""); }}><option value="">Selecione o núcleo</option>{nuclei.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.city}/{item.state}</option>)}</select></label>}
+              <div className="plant-form-grid">
+                <label>Setor <span>*</span><select required value={values.sectorId} onChange={(event) => update("sectorId", event.target.value)} disabled={!nucleusId}><option value="">Selecione o setor</option>{sectors.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                <label>Espécie<select value={values.speciesId} onChange={(event) => update("speciesId", event.target.value)}><option value="">Não informada</option>{species.map((item) => <option key={item.id} value={item.id}>{item.common_name}{item.scientific_name ? ` · ${item.scientific_name}` : ""}</option>)}</select></label>
+                <label>Nome de identificação<input maxLength={160} value={values.name} onChange={(event) => update("name", event.target.value)} placeholder="Ex.: Mariri próximo à entrada" /></label>
+                <label>Código<input maxLength={50} value={values.code} onChange={(event) => update("code", event.target.value)} placeholder="Ex.: CP-001" /></label>
+                <label>Data do plantio<input type="date" value={values.plantedAt} onChange={(event) => update("plantedAt", event.target.value)} /></label>
+              </div>
+              <label>Descrição<textarea rows={3} maxLength={2000} value={values.description} onChange={(event) => update("description", event.target.value)} placeholder="Características ou informações sobre a planta..." /></label>
+            </section>
+            <section className="plant-form-section">
+              <div className="plant-form-section-title"><span>02</span><div><h3>Acompanhamento</h3><p>Situação atual da planta e informações de cuidado.</p></div></div>
+              <div className="plant-form-grid">
+                <label>Status<select value={values.status} onChange={(event) => update("status", event.target.value as PlantStatus)}><option value="active">Ativa</option><option value="needs_attention">Precisa de atenção</option><option value="deceased">Falecida</option><option value="removed">Removida</option></select></label>
+                <label>Recebe irrigação?<select value={values.irrigationStatus} onChange={(event) => update("irrigationStatus", event.target.value as IrrigationStatus)}><option value="unknown">Não informado</option><option value="yes">Sim</option><option value="no">Não</option></select></label>
+              </div>
+              <label>Observações<textarea rows={4} maxLength={5000} value={values.observations} onChange={(event) => update("observations", event.target.value)} placeholder="Registre observações relevantes..." /></label>
+            </section>
+            {!editing && <div className="plant-form-info"><b>QR Code automático</b><p>Ao salvar a planta, o sistema também criará seu QR Code de acesso à ficha.</p></div>}
+            <div className="plant-form-actions"><button type="button" className="plant-form-cancel" onClick={() => router.push(editing && plantId ? `/plants/${plantId}` : "/plants")} disabled={saving}>Cancelar</button><button type="submit" disabled={saving || !nucleusId || !values.sectorId}>{saving ? "Salvando..." : editing ? "Salvar alterações" : "Cadastrar planta"}</button></div>
+          </form>
+        </div>
+      </section>
+    </main>
+  );
+}
