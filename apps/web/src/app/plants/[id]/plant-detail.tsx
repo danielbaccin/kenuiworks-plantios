@@ -112,7 +112,7 @@ export default function PlantDetail({ plantId }: { plantId: string }) {
           <button className="detail-back" onClick={() => router.push("/plants")}>← Voltar para plantios</button>
           <div className="detail-heading">
             <div><span className="eyebrow">FICHA DO PLANTIO</span><h2>{plant.name || plant.code || "Planta sem identificação"}</h2><p>{plant.speciesName ?? "Espécie não informada"}{plant.scientificName ? ` · ${plant.scientificName}` : ""}</p></div>
-            <span className={`status-pill status-${plant.status}`}>{statusLabels[plant.status]}</span>
+            <div className="detail-heading-actions"><button className="plant-create-button" type="button" onClick={() => router.push(`/plants/${plant.id}/edit`)}>Editar planta</button><span className={`status-pill status-${plant.status}`}>{statusLabels[plant.status]}</span></div>
           </div>
           <section className="detail-location"><span>⌖</span><div><b>{plant.nucleusName}</b><small>{location || "Localização não informada"} · {plant.sectorName}</small></div><span className="detail-code">{plant.code ? `Código: ${plant.code}` : `ID ${plant.id.slice(0,8)}`}</span></section>
           <div className="detail-grid">
