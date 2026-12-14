@@ -174,7 +174,7 @@ export default function PlantForm({ plantId }: { plantId?: string }) {
             <section className="plant-form-section">
               <div className="plant-form-section-title"><span>02</span><div><h3>Acompanhamento</h3><p>Situação atual da planta e informações de cuidado.</p></div></div>
               <div className="plant-form-grid">
-                <label>Status<select value={values.status} onChange={(event) => update("status", event.target.value as PlantStatus)}><option value="active">Ativa</option><option value="needs_attention">Precisa de atenção</option><option value="deceased">Falecida</option><option value="removed">Removida</option></select></label>
+                <label>Status<select value={values.status} onChange={(event) => update("status", event.target.value as PlantStatus)}><option value="active">Ativa</option><option value="needs_attention">Precisa de atenção</option><option value="deceased">Falecida</option></select></label>
                 <label>Recebe irrigação?<select value={values.irrigationStatus} onChange={(event) => update("irrigationStatus", event.target.value as IrrigationStatus)}><option value="unknown">Não informado</option><option value="yes">Sim</option><option value="no">Não</option></select></label>
               </div>
               <label>Observações<textarea rows={4} maxLength={5000} value={values.observations} onChange={(event) => update("observations", event.target.value)} placeholder="Registre observações relevantes..." /></label>
