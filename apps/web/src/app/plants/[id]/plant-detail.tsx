@@ -41,6 +41,11 @@ export default function PlantDetail({ plantId }: { plantId: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [origin, setOrigin] = useState("");
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoCaption, setPhotoCaption] = useState("");
+  const [photoIsCover, setPhotoIsCover] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState("");
   const qrSvgRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
@@ -73,6 +78,31 @@ export default function PlantDetail({ plantId }: { plantId: string }) {
     link.click();
     link.remove();
     URL.revokeObjectURL(objectUrl);
+  }
+
+  async function uploadPhoto(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!photoFile || !detail) return;
+    setUploadingPhoto(true); setPhotoError("");
+    const form = new FormData();
+    form.append("file", photoFile);
+    if (photoCaption.trim()) form.append("caption", photoCaption.trim());
+    form.append("isCover", String(photoIsCover || detail.photos.length === 0));
+    try {
+      const response = await fetch(`/api/backend/plants/${plantId}/photos`, { method: "POST", body: form });
+      const payload = await response.json().catch(() => ({})) as { message?: string };
+      if (response.status === 401) throw new Error("SESSION_EXPIRED");
+      if (!response.ok) throw new Error(payload.message ?? "Não foi possível enviar a imagem.");
+      const refreshed = await getDetail(plantId);
+      setDetail(refreshed);
+      setPhotoFile(null); setPhotoCaption(""); setPhotoIsCover(false);
+      const input = document.getElementById("plant-photo-file") as HTMLInputElement | null;
+      if (input) input.value = "";
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "Erro ao enviar a imagem.";
+      if (message === "SESSION_EXPIRED") router.replace("/login");
+      else setPhotoError(message);
+    } finally { setUploadingPhoto(false); }
   }
 
   async function copyPublicLink() {
@@ -137,6 +167,14 @@ export default function PlantDetail({ plantId }: { plantId: string }) {
             </section>
             <section className="detail-card detail-wide">
               <div className="detail-card-heading"><div><h3>Fotos</h3><p>{photos.length} {photos.length === 1 ? "imagem cadastrada" : "imagens cadastradas"}</p></div><span>▧</span></div>
+              <form className="plant-photo-upload" onSubmit={uploadPhoto}>
+                <label>Adicionar imagem<input id="plant-photo-file" type="file" accept="image/jpeg,image/png,image/webp" required onChange={(event) => setPhotoFile(event.target.files?.[0] ?? null)} /></label>
+                <label>Legenda (opcional)<input value={photoCaption} maxLength={500} onChange={(event) => setPhotoCaption(event.target.value)} placeholder="Ex.: Mariri após adubação" /></label>
+                <label className="plant-photo-cover-option"><input type="checkbox" checked={photoIsCover || photos.length === 0} onChange={(event) => setPhotoIsCover(event.target.checked)} disabled={photos.length === 0} /> Definir como foto de capa</label>
+                <p>JPEG, PNG ou WebP · máximo de 8 MB.</p>
+                {photoError && <div className="notice-error" role="alert">{photoError}</div>}
+                <button type="submit" disabled={!photoFile || uploadingPhoto}>{uploadingPhoto ? "Enviando imagem..." : "Enviar imagem"}</button>
+              </form>
               {photos.length ? <div className="detail-photos">{photos.map((photo) => <a key={photo.id} href={photo.url} target="_blank" rel="noreferrer" className="detail-photo"><img src={photo.url} alt={photo.caption || plant.name || "Foto da planta"} /><div><b>{photo.caption || photo.originalName || "Foto da planta"}</b><small>{photo.createdBy || "Usuário"} · {dateLabel(photo.takenAt || photo.createdAt)}</small></div>{photo.isCover && <span className="photo-cover">Capa</span>}</a>)}</div> : <p className="detail-empty">Nenhuma foto cadastrada para esta planta.</p>}
             </section>
             <section className="detail-card detail-wide">
