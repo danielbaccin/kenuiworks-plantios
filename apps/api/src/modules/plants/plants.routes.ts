@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { randomBytes } from "node:crypto";
 import type { PoolClient } from "pg";
 import { pool } from "../../config/database.js";
 import { checkNucleusAccess } from "../../security/authorization.js";
@@ -284,8 +285,26 @@ export async function plantsRoutes(app: FastifyInstance): Promise<void> {
         const plant = inserted.rows[0];
         plant.nucleus_id = nucleusId;
         await recordPlantAudit(client, { nucleusId, actorUserId: request.user.sub, plantId: plant.id, action: "create", beforeData: null, afterData: plant });
+
+        // Cada planta recebe um QR Code público no mesmo commit do cadastro.
+        const qrResult = await client.query<{ id: string; public_token: string; is_active: boolean; created_at: Date }>(
+          `INSERT INTO qr_codes (plant_id, public_token)
+           VALUES ($1, $2)
+           RETURNING id, public_token, is_active, created_at`,
+          [plant.id, randomBytes(32).toString("base64url")],
+        );
+        const qr = qrResult.rows[0];
+        await client.query(
+          `INSERT INTO audit_events (nucleus_id, actor_user_id, entity_type, entity_id, action, before_data, after_data)
+           VALUES ($1, $2, 'qr_code', $3, 'create', NULL, $4)`,
+          [nucleusId, request.user.sub, qr.id, qr],
+        );
+
         await client.query("COMMIT"); started = false;
-        return reply.code(201).send({ data: plant });
+        return reply.code(201).send({
+          data: plant,
+          qrCode: { id: qr.id, token: qr.public_token, publicPath: `/public/qr/${qr.public_token}`, isActive: qr.is_active, createdAt: qr.created_at },
+        });
       } catch (error) {
         if (started) await client.query("ROLLBACK");
         if (typeof error === "object" && error !== null && "code" in error && error.code === "23505") {
