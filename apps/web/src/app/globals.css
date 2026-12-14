@@ -190,7 +190,7 @@ button{cursor:pointer}
 .plant-form-section-title p{font-size:11px;color:var(--muted);margin:0}
 .plant-form label{display:flex;flex-direction:column;gap:7px;color:#657169;font-size:11px;font-weight:700;min-width:0}
 .plant-form label>span{display:inline;color:#bd594e}
-.plant-form input,.plant-form select,.plant-form textarea{width:100%;min-width:0;border:1px solid #dfe7e0;border-radius:9px;background:#fff;padding:11px 12px;color:var(--ink);font:500 13px inherit;outline:none}
+.plant-form input,.plant-form select,.plant-form textarea{width:100%;min-width:0;border:1px solid #dfe7e0;border-radius:9px;background:#fff;padding:11px 12px;color:var(--ink);font:inherit;font-size:13px;outline:none}
 .plant-form input,.plant-form select{min-height:44px}
 .plant-form textarea{resize:vertical;line-height:1.5}
 .plant-form input:focus,.plant-form select:focus,.plant-form textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px #26764b18}
