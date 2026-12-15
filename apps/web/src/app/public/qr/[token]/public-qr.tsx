@@ -11,6 +11,7 @@ type PublicQrData = {
   description?: string | null;
   plantedAt?: string | null;
   status?: string | null;
+  coverPhoto?: { url: string; caption: string | null } | null;
   species?: { commonName: string; scientificName: string | null } | null;
   sector?: { id: string; name: string } | null;
   nucleus: { name: string; city: string | null; state: string | null };
@@ -104,6 +105,13 @@ export default function PublicQrPage({ token }: { token: string }) {
                 <span className={styles.status}>{statusLabels[data.status] || data.status}</span>
               )}
             </div>
+
+            {data.type === "plant" && data.coverPhoto?.url && (
+              <figure className={styles.coverPhoto}>
+                <img src={data.coverPhoto.url} alt={data.coverPhoto.caption || data.name || "Foto da planta"} />
+                {data.coverPhoto.caption && <figcaption>{data.coverPhoto.caption}</figcaption>}
+              </figure>
+            )}
 
             <div className={styles.locationCard}>
               <span className={styles.locationIcon}>⌖</span>

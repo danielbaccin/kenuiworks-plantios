@@ -127,6 +127,9 @@ export async function plantPhotosRoutes(app: FastifyInstance): Promise<void> {
         throw error;
       }
 
+      // A foto de capa é exibida no QR Code público; mantenha as duas camadas de visibilidade sincronizadas.
+      isPublic = isCover || isPublic;
+
       if (!fileBuffer?.length) return reply.code(400).send({ error: "FILE_REQUIRED", message: "Envie uma imagem no campo file." });
       if (!ALLOWED_TYPES.has(contentType) || !hasImageSignature(contentType, fileBuffer)) {
         return reply.code(415).send({ error: "UNSUPPORTED_MEDIA_TYPE", message: "Formatos permitidos: JPEG, PNG e WebP. O conteúdo do arquivo também precisa corresponder ao formato informado." });
@@ -283,7 +286,19 @@ export async function plantPhotosRoutes(app: FastifyInstance): Promise<void> {
           return reply.code(404).send({ error: "NOT_FOUND", message: "Foto não encontrada." });
         }
         await client.query("UPDATE plant_photos SET is_cover = FALSE WHERE plant_id = $1", [request.params.plantId]);
-        await client.query("UPDATE plant_photos SET is_cover = TRUE WHERE id = $1", [request.params.photoId]);
+        await client.query(
+          `UPDATE plant_photos
+              SET is_cover = TRUE, is_public = TRUE
+            WHERE id = $1`,
+          [request.params.photoId],
+        );
+        await client.query(
+          `UPDATE media_assets ma
+              SET visibility = 'public'
+             FROM plant_photos pp
+            WHERE pp.id = $1 AND ma.id = pp.media_asset_id`,
+          [request.params.photoId],
+        );
         await recordPhotoAudit(client, { nucleusId: plant.nucleusId, actorUserId: request.user.sub, photoId: request.params.photoId, action: "update", beforeData: photo.rows[0], afterData: { is_cover: true } });
         await client.query("COMMIT");
       } catch (error) {

@@ -234,3 +234,12 @@ button{cursor:pointer}
  .plant-photo-upload .plant-photo-cover-option,.plant-photo-upload>p,.plant-photo-upload .notice-error{grid-column:auto}
  .plant-photo-upload>button{width:100%;min-height:48px}
 }
+
+
+/* F15.1 — apresentação da foto de capa */
+.plant-cover-hero{margin:0 0 16px;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:#fff}
+.plant-cover-hero img{display:block;width:100%;max-height:360px;object-fit:cover}
+.plant-cover-hero figcaption{padding:9px 13px;color:var(--muted);font-size:11px}
+.plant-form input[type=file]{padding:9px;background:#fbfdfb}
+.plant-form input[type=file]::file-selector-button{margin-right:10px;border:1px solid var(--line);border-radius:7px;background:#fff;padding:7px 10px;color:var(--ink);font:inherit;font-weight:700}
+@media(max-width:720px){.plant-cover-hero img{max-height:260px}}

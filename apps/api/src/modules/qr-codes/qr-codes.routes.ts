@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { randomBytes } from "node:crypto";
 import { pool } from "../../config/database.js";
 import { checkNucleusAccess } from "../../security/authorization.js";
+import { signedPhotoUrl } from "../plant-photos/plant-photos.routes.js";
 
 type QrTarget = "plant" | "sector";
 
@@ -231,12 +232,22 @@ export async function qrCodesRoutes(app: FastifyInstance): Promise<void> {
         `SELECT q.id, q.plant_id, q.sector_id,
                 p.name AS plant_name, p.code AS plant_code, p.description AS plant_description,
                 p.planted_at, p.status AS plant_status,
+                cover.object_key AS cover_object_key, cover.caption AS cover_caption,
                 ps.common_name AS species_common_name, ps.scientific_name AS species_scientific_name,
                 s.id AS sector_id, s.name AS sector_name,
                 n.name AS nucleus_name, n.city AS nucleus_city, n.state AS nucleus_state
            FROM qr_codes q
            LEFT JOIN plants p ON p.id = q.plant_id
            LEFT JOIN plant_species ps ON ps.id = p.species_id
+           LEFT JOIN LATERAL (
+             SELECT ma.object_key, pp.caption
+               FROM plant_photos pp
+               INNER JOIN media_assets ma ON ma.id = pp.media_asset_id
+              WHERE pp.plant_id = p.id AND pp.is_cover = TRUE AND pp.is_public = TRUE
+                AND ma.visibility = 'public'
+              ORDER BY pp.created_at DESC
+              LIMIT 1
+           ) cover ON TRUE
            LEFT JOIN sectors s ON s.id = COALESCE(q.sector_id, p.sector_id)
            LEFT JOIN nuclei n ON n.id = s.nucleus_id
           WHERE q.public_token = $1 AND q.is_active = TRUE
@@ -249,9 +260,11 @@ export async function qrCodesRoutes(app: FastifyInstance): Promise<void> {
       if (!row) return reply.code(404).send({ error: "NOT_FOUND", message: "QR Code inválido, desativado ou não encontrado." });
 
       if (row.plant_id) {
+        const coverPhotoUrl = row.cover_object_key ? await signedPhotoUrl(row.cover_object_key) : null;
         return reply.send({
           data: {
             type: "plant",
+            coverPhoto: coverPhotoUrl ? { url: coverPhotoUrl, caption: row.cover_caption ?? null } : null,
             id: row.plant_id,
             name: row.plant_name,
             code: row.plant_code,
