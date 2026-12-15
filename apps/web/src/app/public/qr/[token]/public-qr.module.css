@@ -31,3 +31,8 @@
 .retryButton{margin-top:18px;border:0;border-radius:9px;background:#26764b;color:#fff;padding:11px 17px;font-weight:700;font-size:12px}
 .footer{max-width:760px;margin:0 auto;text-align:center;color:#9aa49d;font-size:10px}
 @media(max-width:540px){.page{padding:0 13px 22px}.header{height:66px}.publicTag{font-size:8px;padding:7px 8px}.content{margin:22px auto}.plantCard,.stateCard{border-radius:14px;padding:22px 18px}.titleRow{display:block}.status{display:inline-block;margin-top:13px}.infoGrid{grid-template-columns:1fr;gap:15px}.locationCard{padding:14px}}
+
+
+.coverPhoto{margin:22px 0 0;border:1px solid #e5ebe6;border-radius:13px;overflow:hidden;background:#f7faf7}
+.coverPhoto img{display:block;width:100%;max-height:430px;object-fit:cover}
+.coverPhoto figcaption{padding:10px 13px;color:#77827b;font-size:11px}
