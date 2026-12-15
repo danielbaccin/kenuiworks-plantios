@@ -40,6 +40,8 @@ export default function PlantForm({ plantId }: { plantId?: string }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [locating, setLocating] = useState(false);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [createdPlantId, setCreatedPlantId] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -158,6 +160,16 @@ export default function PlantForm({ plantId }: { plantId?: string }) {
         router.push(`/plants/${plantId}`);
       } else {
         const result = await request<{ data: { id: string }; qrCode: { publicPath: string } }>(`nuclei/${nucleusId}/plants`, { method: "POST", body: JSON.stringify(body) });
+        if (coverFile) {
+          setCreatedPlantId(result.data.id);
+          const form = new FormData();
+          form.append("file", coverFile);
+          form.append("isCover", "true");
+          form.append("isPublic", "true");
+          const upload = await fetch(`/api/backend/plants/${result.data.id}/photos`, { method: "POST", body: form });
+          const uploadPayload = await upload.json().catch(() => ({})) as { message?: string };
+          if (!upload.ok) throw new Error(uploadPayload.message ?? "Planta criada, mas não foi possível enviar a foto. Você pode enviá-la pela ficha da planta.");
+        }
         router.push(`/plants/${result.data.id}`);
       }
       router.refresh();
@@ -222,7 +234,13 @@ export default function PlantForm({ plantId }: { plantId?: string }) {
               </div>
               <label>Observações<textarea rows={4} maxLength={5000} value={values.observations} onChange={(event) => update("observations", event.target.value)} placeholder="Registre observações relevantes..." /></label>
             </section>
+            {!editing && <section className="plant-form-section">
+              <div className="plant-form-section-title"><span>04</span><div><h3>Foto de capa</h3><p>Adicione uma imagem para identificar esta planta.</p></div></div>
+              <label>Selecionar imagem<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setCoverFile(event.target.files?.[0] ?? null)} /></label>
+              <div className="plant-form-info"><b>Imagem pública</b><p>A foto será exibida na ficha e na página pública do QR Code. JPEG, PNG ou WebP · máximo de 8 MB.</p></div>
+            </section>}
             {!editing && <div className="plant-form-info"><b>QR Code automático</b><p>Ao salvar a planta, o sistema também criará seu QR Code de acesso à ficha.</p></div>}
+            {createdPlantId && <div className="notice-error" role="alert">A planta foi criada, mas a foto não foi enviada. <a href={`/plants/${createdPlantId}`}>Abrir ficha para enviar a imagem</a></div>}
             <div className="plant-form-actions"><button type="button" className="plant-form-cancel" onClick={() => router.push(editing && plantId ? `/plants/${plantId}` : "/plants")} disabled={saving}>Cancelar</button><button type="submit" disabled={saving || !nucleusId || !values.sectorId}>{saving ? "Salvando..." : editing ? "Salvar alterações" : "Cadastrar planta"}</button></div>
           </form>
         </div>
