@@ -83,7 +83,7 @@ export default function TeamPage() {
       const result = await api<InviteResult>(`nuclei/${nucleusId}/team/invitations`, {
         method: "POST", body: JSON.stringify({ email, role }),
       });
-      setInvite(result); setEmail("");
+      setInvite(result); setEmail(""); setRole("collaborator");
       await loadTeam();
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível gerar o convite."); }
     finally { setSaving(false); }
@@ -104,7 +104,7 @@ export default function TeamPage() {
   }
 
   const selected = nuclei.find(n => n.id === nucleusId);
-  const canInviteMonitor = isAdmin && !team.members.some(m => m.role === "monitor" && m.is_active);
+  const canInviteMonitor = isAdmin && !team.members.some(m => m.role === "monitor" && m.is_active) && !team.invitations.some(i => i.role === "monitor");
 
   if (loading) return <main className="team-shell"><p>Carregando equipe...</p></main>;
 
