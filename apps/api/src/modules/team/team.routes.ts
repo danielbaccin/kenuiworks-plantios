@@ -235,15 +235,27 @@ export async function teamRoutes(app: FastifyInstance): Promise<void> {
           await client.query("ROLLBACK");
           return reply.code(404).send({ error: "NOT_FOUND", message: "Vínculo ativo não encontrado." });
         }
-        if (member.role !== "collaborator") {
+        const actor = await client.query<{ system_role: "admin" | "user" }>(
+          "SELECT system_role FROM users WHERE id = $1 AND is_active = TRUE",
+          [request.user.sub],
+        );
+        const isAdmin = actor.rows[0]?.system_role === "admin";
+
+        if (member.role === "monitor" && !isAdmin) {
           await client.query("ROLLBACK");
-          return reply.code(403).send({ error: "FORBIDDEN", message: "Monitor só pode inativar vínculos de colaboradores." });
+          return reply.code(403).send({ error: "FORBIDDEN", message: "Somente o administrador geral pode inativar um monitor." });
         }
 
-        const allowed = await checkNucleusAccess(request, reply, member.nucleus_id, ["monitor"]);
-        if (!allowed) {
-          await client.query("ROLLBACK");
-          return;
+        if (!isAdmin) {
+          if (member.role !== "collaborator") {
+            await client.query("ROLLBACK");
+            return reply.code(403).send({ error: "FORBIDDEN", message: "Monitor só pode inativar vínculos de colaboradores." });
+          }
+          const allowed = await checkNucleusAccess(request, reply, member.nucleus_id, ["monitor"]);
+          if (!allowed) {
+            await client.query("ROLLBACK");
+            return;
+          }
         }
 
         const updated = await client.query(
