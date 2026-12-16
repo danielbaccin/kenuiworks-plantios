@@ -263,3 +263,5 @@ button{cursor:pointer}
 .team-member-list article button{border:1px solid #e6d7d5;border-radius:7px;background:#fff;color:#a34c42;padding:7px 10px;font-size:9px;font-weight:700}
 @media(max-width:850px){.team-invite-form{grid-template-columns:1fr 1fr}.team-invite-form>div{grid-column:1/-1}.team-invite-form>button{min-height:42px}}
 @media(max-width:600px){.team-invite-form{grid-template-columns:1fr}.team-invite-form>div{grid-column:auto}.team-invite-form>button{width:100%}.team-member-list article{grid-template-columns:minmax(0,1fr) auto;gap:8px}.team-member-list article>div{grid-column:1/-1}.team-member-list article button{justify-self:start}.team-invite-result>div{flex-direction:column}.team-invite-result button{min-height:40px}}
+
+@media(max-width:720px){.dashboard-shell .sidebar .side-link{display:flex;align-items:center;height:34px;margin:3px 0;padding:0 8px;font-size:11px}.dashboard-shell .sidebar .side-section-label{display:block;padding:12px 2px 5px}}
