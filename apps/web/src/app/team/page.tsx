@@ -33,24 +33,38 @@ export default function TeamPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      fetch("/api/backend/auth/me", { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("Sessão expirada."); return r.json(); }),
-      api<Nucleus[]>("nuclei"),
-    ]).then(([auth, allNuclei]) => {
-      if (!active) return;
-      const saved = localStorage.getItem("plantios_user");
-      if (!saved) throw new Error("Sessão expirada.");
-      const parsed = JSON.parse(saved) as User;
-      setUser(parsed);
-      setNuclei(allNuclei);
-      if (parsed.systemRole === "admin") {
-        if (allNuclei[0]) setNucleusId(allNuclei[0].id);
-      } else {
-        const current = auth.user;
-        void current;
-        api<{ nucleusId: string }>("team/me").then((scope) => { if (active) setNucleusId(scope.nucleusId); }).catch(e => setError(e.message));
+    async function initialize() {
+      try {
+        const auth = await fetch("/api/backend/auth/me", { cache: "no-store" });
+        if (!auth.ok) throw new Error("Sessão expirada.");
+        const saved = localStorage.getItem("plantios_user");
+        if (!saved) throw new Error("Sessão expirada.");
+        const parsed = JSON.parse(saved) as User;
+        if (active) setUser(parsed);
+
+        if (parsed.systemRole === "admin") {
+          const allNuclei = await api<Nucleus[]>("nuclei");
+          if (!active) return;
+          setNuclei(allNuclei);
+          if (allNuclei[0]) setNucleusId(allNuclei[0].id);
+        } else {
+          const membership = await api<{ nucleusId: string; role: "monitor" | "collaborator" }>("team/me");
+          if (membership.role !== "monitor") {
+            router.replace("/dashboard");
+            return;
+          }
+          if (active) setNucleusId(membership.nucleusId);
+        }
+      } catch (e) {
+        if (active) {
+          setError(e instanceof Error ? e.message : "Não foi possível carregar a equipe.");
+          if ((e instanceof Error ? e.message : "") === "Sessão expirada.") router.replace("/login");
+        }
+      } finally {
+        if (active) setLoading(false);
       }
-    }).catch(() => { if (active) router.replace("/login"); }).finally(() => { if (active) setLoading(false); });
+    }
+    void initialize();
     return () => { active = false; };
   }, [router]);
 
