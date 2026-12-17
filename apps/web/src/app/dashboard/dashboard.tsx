@@ -26,6 +26,7 @@ const dateLabel = (value: string) => new Intl.DateTimeFormat("pt-BR", { day: "2-
 export default function Dashboard() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
+  const [nucleusRole, setNucleusRole] = useState<"monitor" | "collaborator" | null>(null);
   const [nuclei, setNuclei] = useState<Nucleus[]>([]);
   const [selectedNucleus, setSelectedNucleus] = useState("");
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -50,6 +51,15 @@ export default function Dashboard() {
     });
     return () => { active = false; };
   }, [router]);
+
+  useEffect(() => {
+    if (!user || isAdmin) return;
+    let active = true;
+    api<{ role: "monitor" | "collaborator" }>("team/me").then((membership) => {
+      if (active) setNucleusRole(membership.role);
+    }).catch(() => { if (active) setNucleusRole(null); });
+    return () => { active = false; };
+  }, [user, isAdmin]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -99,6 +109,7 @@ export default function Dashboard() {
         <div className="side-section-label">MENU PRINCIPAL</div>
         <div className="side-link active"><span>▦</span> Visão geral</div>
         <a className="side-link" href="/plants"><span>♧</span> Plantios</a>
+        {(isAdmin || nucleusRole === "monitor") && <a className="side-link" href="/team"><span>♙</span> Equipe</a>}
         <div className="side-link muted-link"><span>▤</span> Atividades <small>em breve</small></div>
         <div className="sidebar-bottom"><div className="avatar">{user?.name?.slice(0, 1).toUpperCase() ?? "U"}</div><div className="user-mini"><b>{user?.name ?? "Usuário"}</b><span>{isAdmin ? "Administrador geral" : "Equipe do núcleo"}</span></div><button className="icon-button" onClick={logout} title="Sair" aria-label="Sair">↪</button></div>
       </aside>
