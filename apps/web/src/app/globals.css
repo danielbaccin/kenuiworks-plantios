@@ -265,3 +265,16 @@ button{cursor:pointer}
 @media(max-width:600px){.team-invite-form{grid-template-columns:1fr}.team-invite-form>div{grid-column:auto}.team-invite-form>button{width:100%}.team-member-list article{grid-template-columns:minmax(0,1fr) auto;gap:8px}.team-member-list article>div{grid-column:1/-1}.team-member-list article button{justify-self:start}.team-invite-result>div{flex-direction:column}.team-invite-result button{min-height:40px}}
 
 @media(max-width:720px){.dashboard-shell .sidebar .side-link{display:flex;align-items:center;height:34px;margin:3px 0;padding:0 8px;font-size:11px}.dashboard-shell .sidebar .side-section-label{display:block;padding:12px 2px 5px}}
+
+
+/* F17: legibilidade e ações acessíveis em telas pequenas. */
+.dashboard-shell .sidebar-bottom{display:flex;gap:8px}
+.dashboard-shell .sidebar-bottom .user-mini{display:none}
+.dashboard-shell .sidebar-bottom .logout-button{display:flex;min-width:36px;min-height:36px;align-items:center;justify-content:center;flex-shrink:0}
+.dashboard-shell .card,.dashboard-shell .panel,.dashboard-shell .stat-card{border-color:#cbd5cf}
+.dashboard-shell label,.dashboard-shell .field-label{color:#26372d}
+.dashboard-shell input,.dashboard-shell select,.dashboard-shell textarea{color:#17251c;background:#fff;border-color:#aab9ae}
+.dashboard-shell input::placeholder,.dashboard-shell textarea::placeholder{color:#68786d;opacity:1}
+.plant-code-hint{display:block;margin-top:2px;color:#68786d;font-size:10px;font-weight:400;line-height:1.45}
+.qr-actions a.qr-download{display:inline-flex;align-items:center;justify-content:center;padding:9px 13px;border:1px solid #b8c9bd;border-radius:8px;color:#185638;text-decoration:none;font-weight:600}
+@media(max-width:720px){.dashboard-shell .sidebar-bottom{display:flex;margin:0;border:0;padding:0;gap:8px}.dashboard-shell .sidebar-bottom .user-mini{display:none}.dashboard-shell .sidebar-bottom .logout-button{display:flex}}
