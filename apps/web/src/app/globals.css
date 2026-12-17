@@ -269,9 +269,9 @@ button{cursor:pointer}
 
 /* F17: legibilidade e ações acessíveis em telas pequenas. */
 .dashboard-shell .sidebar-bottom{display:flex;gap:8px}
-.dashboard-shell .sidebar-bottom .user-mini{display:none}
 .dashboard-shell .sidebar-bottom .logout-button{display:flex;min-width:36px;min-height:36px;align-items:center;justify-content:center;flex-shrink:0}
-.dashboard-shell .card,.dashboard-shell .panel,.dashboard-shell .stat-card{border-color:#cbd5cf}
+.dashboard-shell .card,.dashboard-shell .panel,.dashboard-shell .metric-card,.dashboard-shell .stat-card{border-color:#cbd5cf}
+.dashboard-shell .metric-card>small,.dashboard-shell .panel-heading p,.dashboard-shell .panel-kicker,.dashboard-shell .period-line,.dashboard-shell .irrigation-footnote{color:#58665d}
 .dashboard-shell label,.dashboard-shell .field-label{color:#26372d}
 .dashboard-shell input,.dashboard-shell select,.dashboard-shell textarea{color:#17251c;background:#fff;border-color:#aab9ae}
 .dashboard-shell input::placeholder,.dashboard-shell textarea::placeholder{color:#68786d;opacity:1}
