@@ -116,7 +116,7 @@ export default function TeamPage() {
         <a className="side-link" href="/dashboard"><span>▦</span> Visão geral</a>
         <a className="side-link" href="/plants"><span>♧</span> Plantios</a>
         <a className="side-link active" href="/team"><span>♙</span> Equipe</a>
-        <div className="sidebar-bottom"><div className="avatar">K</div><div className="user-mini"><b>Equipe</b><span>{isAdmin ? "Administrador geral" : "Monitor do núcleo"}</span></div><button className="icon-button" onClick={logout} title="Sair" aria-label="Sair">↪</button></div>
+        <div className="sidebar-bottom"><div className="avatar">K</div><div className="user-mini"><b>Equipe</b><span>{isAdmin ? "Administrador geral" : "Monitor do núcleo"}</span></div><button className="icon-button logout-button" onClick={logout} title="Sair" aria-label="Sair">↪</button></div>
       </aside>
       <section className="dashboard-main">
         <header className="topbar"><div><span className="eyebrow">KENUIWORKS PLANTIOS</span><h1>Equipe</h1></div><div className="topbar-user">Gestão de acessos</div></header>
