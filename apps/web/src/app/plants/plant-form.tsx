@@ -101,6 +101,17 @@ export default function PlantForm({ plantId }: { plantId?: string }) {
     return () => { active = false; };
   }, [nucleusId]);
 
+  useEffect(() => {
+    if (editing || !values.sectorId || values.code.trim()) return;
+    let active = true;
+    request<{ data: { code: string } }>(`sectors/${values.sectorId}/plants/next-code`)
+      .then((payload) => {
+        if (active) setValues((current) => current.code.trim() ? current : { ...current, code: payload.data.code });
+      })
+      .catch(() => { /* A sugestão é opcional; o código pode ser informado manualmente. */ });
+    return () => { active = false; };
+  }, [editing, values.sectorId, values.code]);
+
   function update<K extends keyof PlantFormValues>(key: K, value: PlantFormValues[K]) {
     setValues((current) => ({ ...current, [key]: value }));
   }
@@ -209,7 +220,7 @@ export default function PlantForm({ plantId }: { plantId?: string }) {
               <div className="plant-form-section-title"><span>01</span><div><h3>Localização e identificação</h3><p>Defina onde a planta está localizada.</p></div></div>
               {user?.systemRole === "admin" && <label>Núcleo<select required value={nucleusId} onChange={(event) => { setNucleusId(event.target.value); update("sectorId", ""); }}><option value="">Selecione o núcleo</option>{nuclei.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.city}/{item.state}</option>)}</select></label>}
               <div className="plant-form-grid">
-                <label>Setor <span>*</span><select required value={values.sectorId} onChange={(event) => update("sectorId", event.target.value)} disabled={!nucleusId}><option value="">Selecione o setor</option>{sectors.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                <label>Setor <span>*</span><select required value={values.sectorId} onChange={(event) => { update("sectorId", event.target.value); if (!editing) update("code", ""); }} disabled={!nucleusId}><option value="">Selecione o setor</option>{sectors.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
                 <label>Espécie<select value={values.speciesId} onChange={(event) => update("speciesId", event.target.value)}><option value="">Não informada</option>{species.map((item) => <option key={item.id} value={item.id}>{item.common_name}{item.scientific_name ? ` · ${item.scientific_name}` : ""}</option>)}</select></label>
                 <label>Nome de identificação<input maxLength={160} value={values.name} onChange={(event) => update("name", event.target.value)} placeholder="Ex.: Mariri próximo à entrada" /></label>
                 <label>Código<input maxLength={50} value={values.code} onChange={(event) => update("code", event.target.value)} placeholder="Ex.: CP-001" /></label>
