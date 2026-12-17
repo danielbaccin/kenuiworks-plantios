@@ -111,7 +111,7 @@ export default function Dashboard() {
         <a className="side-link" href="/plants"><span>♧</span> Plantios</a>
         {(isAdmin || nucleusRole === "monitor") && <a className="side-link" href="/team"><span>♙</span> Equipe</a>}
         <div className="side-link muted-link"><span>▤</span> Atividades <small>em breve</small></div>
-        <div className="sidebar-bottom"><div className="avatar">{user?.name?.slice(0, 1).toUpperCase() ?? "U"}</div><div className="user-mini"><b>{user?.name ?? "Usuário"}</b><span>{isAdmin ? "Administrador geral" : "Equipe do núcleo"}</span></div><button className="icon-button" onClick={logout} title="Sair" aria-label="Sair">↪</button></div>
+        <div className="sidebar-bottom"><div className="avatar">{user?.name?.slice(0, 1).toUpperCase() ?? "U"}</div><div className="user-mini"><b>{user?.name ?? "Usuário"}</b><span>{isAdmin ? "Administrador geral" : "Equipe do núcleo"}</span></div><button className="icon-button logout-button" onClick={logout} title="Sair" aria-label="Sair">↪</button></div>
       </aside>
       <section className="dashboard-main">
         <header className="topbar"><div><span className="eyebrow">KENUIWORKS PLANTIOS</span><h1>Visão geral</h1></div><div className="topbar-user"><span className="online-dot" />{user?.name}</div></header>
