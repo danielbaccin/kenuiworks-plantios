@@ -105,7 +105,6 @@ export async function plantsRoutes(app: FastifyInstance): Promise<void> {
       if (!sector) return reply.code(404).send({ error: "NOT_FOUND", message: "Setor não encontrado ou inativo." });
       const allowed = await checkNucleusAccess(request, reply, sector.nucleus_id, ["monitor", "collaborator"]);
       if (!allowed) return;
-
       const latest = await pool.query<{ code: string }>(
         "SELECT code FROM plants WHERE sector_id = $1 AND code ~ '[0-9]+  // Lista plantas dentro do escopo autorizado do usuário.
   app.get<{
