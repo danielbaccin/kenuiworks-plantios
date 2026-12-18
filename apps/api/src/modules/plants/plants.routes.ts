@@ -91,6 +91,36 @@ async function validatePlantReferences(
 }
 
 export async function plantsRoutes(app: FastifyInstance): Promise<void> {
+  // Sugere o próximo código sequencial para um setor autorizado.
+  app.get<{ Params: { sectorId: string } }>(
+    "/sectors/:sectorId/plants/next-code",
+    { schema: { params: { type: "object", required: ["sectorId"], properties: { sectorId: { type: "string", format: "uuid" } } } } },
+    async (request, reply) => {
+      await request.jwtVerify();
+      const sectorResult = await pool.query<{ id: string; nucleus_id: string }>(
+        "SELECT id, nucleus_id FROM sectors WHERE id = $1 AND is_active = TRUE",
+        [request.params.sectorId],
+      );
+      const sector = sectorResult.rows[0];
+      if (!sector) return reply.code(404).send({ error: "NOT_FOUND", message: "Setor não encontrado ou inativo." });
+      const allowed = await checkNucleusAccess(request, reply, sector.nucleus_id, ["monitor", "collaborator"]);
+      if (!allowed) return;
+      const latest = await pool.query<{ code: string }>(
+        "SELECT code FROM plants WHERE sector_id = $1 AND code ~ '[0-9]+$' ORDER BY created_at DESC LIMIT 1",
+        [sector.id],
+      );
+      const lastCode = latest.rows[0]?.code ?? "";
+      const prefix = lastCode.replace(/[0-9]+$/, "");
+      const maxResult = await pool.query<{ max_number: string | null }>(
+        "SELECT MAX(substring(code from '[0-9]+$')::BIGINT)::TEXT AS max_number FROM plants WHERE sector_id = $1 AND left(code, length($2)) = $2 AND code ~ '[0-9]+$'",
+        [sector.id, prefix],
+      );
+      const nextNumber = Number(maxResult.rows[0]?.max_number ?? 0) + 1;
+      const width = Math.max(3, lastCode.match(/[0-9]+$/)?.[0].length ?? 3);
+      return reply.send({ data: { code: prefix + String(nextNumber).padStart(width, "0") } });
+    },
+  );
+
   // Lista plantas dentro do escopo autorizado do usuário.
   app.get<{
     Querystring: {
