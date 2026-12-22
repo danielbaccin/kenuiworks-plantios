@@ -105,7 +105,7 @@ export default function Reports() {
         <div className="side-section-label">MENU PRINCIPAL</div>
         <a className="side-link" href="/dashboard"><span>▦</span> Visão geral</a>
         <a className="side-link" href="/plants"><span>♧</span> Plantios</a>
-        <a className="side-link" href="/team"><span>♙</span> Equipe</a>
+        {(isAdmin || isMonitor) && <a className="side-link" href="/team"><span>♙</span> Equipe</a>}
         <a className="side-link active" href="/reports"><span>▥</span> Relatórios</a>
         <a className="side-link" href="/activities"><span>☷</span> Atividades</a>
         <div className="sidebar-bottom"><div className="avatar">{user?.name?.slice(0, 1).toUpperCase() ?? "U"}</div><div className="user-mini"><b>{user?.name ?? "Usuário"}</b><span>{isAdmin ? "Administrador geral" : "Equipe do núcleo"}</span></div></div>
