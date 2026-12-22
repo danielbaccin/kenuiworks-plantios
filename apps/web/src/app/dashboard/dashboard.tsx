@@ -110,7 +110,7 @@ export default function Dashboard() {
         <div className="side-link active"><span>▦</span> Visão geral</div>
         <a className="side-link" href="/plants"><span>♧</span> Plantios</a>
         {(isAdmin || nucleusRole === "monitor") && <a className="side-link" href="/team"><span>♙</span> Equipe</a>}
-        <div className="side-link muted-link"><span>▤</span> Atividades <small>em breve</small></div>
+        <a className="side-link" href="/reports"><span>▤</span> Relatórios</a>
         <div className="sidebar-bottom"><div className="avatar">{user?.name?.slice(0, 1).toUpperCase() ?? "U"}</div><div className="user-mini"><b>{user?.name ?? "Usuário"}</b><span>{isAdmin ? "Administrador geral" : "Equipe do núcleo"}</span></div><button className="icon-button logout-button" onClick={logout} title="Sair" aria-label="Sair">↪</button></div>
       </aside>
       <section className="dashboard-main">
