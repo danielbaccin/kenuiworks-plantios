@@ -156,4 +156,82 @@ export async function reportsRoutes(app: FastifyInstance): Promise<void> {
       ...result.rows.map((r) => [r.nucleus, r.sector, r.record_type, r.irrigation, r.frequency, r.plant, r.status])];
     return sendCsv(reply, "relatorio-irrigacao.csv", rows);
   });
+
+  app.get<{ Querystring: ReportsQuery }>("/reports/analytics", { schema: { querystring: querySchema } }, async (request, reply) => {
+    const scope = await resolveReportScope(request, reply);
+    if (!scope) return;
+    const range = dateRange(request.query);
+    if (!range) return reply.code(400).send({ error: "INVALID_DATE_RANGE", message: "A data inicial deve ser anterior ou igual à data final." });
+    const nucleusId = scope.nucleusId;
+    const [summary, plantStatus, evolution, bySector, careActivities, sectorActivities, irrigation] = await Promise.all([
+      pool.query(
+        `SELECT
+           (SELECT COUNT(*)::int FROM plants p JOIN sectors s ON s.id=p.sector_id WHERE s.is_active=TRUE AND p.status <> 'removed' AND ($1::uuid IS NULL OR s.nucleus_id=$1)) AS "totalPlants",
+           (SELECT COUNT(*)::int FROM plants p JOIN sectors s ON s.id=p.sector_id WHERE s.is_active=TRUE AND p.status <> 'removed' AND p.planted_at >= $2::date AND p.planted_at < ($3::date + INTERVAL '1 day') AND ($1::uuid IS NULL OR s.nucleus_id=$1)) AS "plantedInPeriod",
+           (SELECT COUNT(*)::int FROM care_activities ca JOIN sectors s ON s.id=ca.sector_id WHERE s.is_active=TRUE AND ca.performed_at >= $2::date AND ca.performed_at < ($3::date + INTERVAL '1 day') AND ($1::uuid IS NULL OR s.nucleus_id=$1)) AS "careActivities",
+           (SELECT COUNT(*)::int FROM sector_activities sa JOIN sectors s ON s.id=sa.sector_id WHERE s.is_active=TRUE AND sa.performed_at >= $2::date AND sa.performed_at < ($3::date + INTERVAL '1 day') AND ($1::uuid IS NULL OR sa.nucleus_id=$1)) AS "collectiveActivities",
+           (SELECT COUNT(*)::int FROM sectors s WHERE s.is_active=TRUE AND ($1::uuid IS NULL OR s.nucleus_id=$1)) AS "totalSectors"`,
+        [nucleusId, range.from, range.to],
+      ),
+      pool.query(
+        `SELECT p.status, COUNT(*)::int AS total
+           FROM plants p JOIN sectors s ON s.id=p.sector_id AND s.is_active=TRUE
+          WHERE p.status <> 'removed' AND ($1::uuid IS NULL OR s.nucleus_id=$1)
+          GROUP BY p.status ORDER BY total DESC`,
+        [nucleusId],
+      ),
+      pool.query(
+        `SELECT TO_CHAR(DATE_TRUNC('month', p.planted_at), 'YYYY-MM') AS month, COUNT(*)::int AS total
+           FROM plants p JOIN sectors s ON s.id=p.sector_id AND s.is_active=TRUE
+          WHERE p.status <> 'removed' AND p.planted_at IS NOT NULL
+            AND p.planted_at >= $2::date AND p.planted_at < ($3::date + INTERVAL '1 day')
+            AND ($1::uuid IS NULL OR s.nucleus_id=$1)
+          GROUP BY DATE_TRUNC('month', p.planted_at) ORDER BY DATE_TRUNC('month', p.planted_at)`,
+        [nucleusId, range.from, range.to],
+      ),
+      pool.query(
+        `SELECT s.id AS "sectorId", s.name AS "sectorName", COUNT(p.id)::int AS total
+           FROM sectors s LEFT JOIN plants p ON p.sector_id=s.id AND p.status <> 'removed'
+          WHERE s.is_active=TRUE AND ($1::uuid IS NULL OR s.nucleus_id=$1)
+          GROUP BY s.id,s.name ORDER BY total DESC,s.name ASC LIMIT 12`,
+        [nucleusId],
+      ),
+      pool.query(
+        `SELECT ca.activity_type AS "activityType", COUNT(*)::int AS total
+           FROM care_activities ca JOIN sectors s ON s.id=ca.sector_id AND s.is_active=TRUE
+          WHERE ca.performed_at >= $2::date AND ca.performed_at < ($3::date + INTERVAL '1 day')
+            AND ($1::uuid IS NULL OR s.nucleus_id=$1)
+          GROUP BY ca.activity_type ORDER BY total DESC`,
+        [nucleusId, range.from, range.to],
+      ),
+      pool.query(
+        `SELECT sa.activity_type AS "activityType", COUNT(*)::int AS total
+           FROM sector_activities sa JOIN sectors s ON s.id=sa.sector_id AND s.is_active=TRUE
+          WHERE sa.performed_at >= $2::date AND sa.performed_at < ($3::date + INTERVAL '1 day')
+            AND ($1::uuid IS NULL OR sa.nucleus_id=$1)
+          GROUP BY sa.activity_type ORDER BY total DESC`,
+        [nucleusId, range.from, range.to],
+      ),
+      pool.query(
+        `SELECT p.irrigation_status AS status, COUNT(*)::int AS total
+           FROM plants p JOIN sectors s ON s.id=p.sector_id AND s.is_active=TRUE
+          WHERE p.status <> 'removed' AND ($1::uuid IS NULL OR s.nucleus_id=$1)
+          GROUP BY p.irrigation_status ORDER BY total DESC`,
+        [nucleusId],
+      ),
+    ]);
+    return reply.send({ data: {
+      scope: nucleusId ? "nucleus" : "global",
+      nucleusId,
+      period: range,
+      summary: summary.rows[0],
+      plantStatus: plantStatus.rows,
+      evolution: evolution.rows,
+      bySector: bySector.rows,
+      careActivities: careActivities.rows,
+      sectorActivities: sectorActivities.rows,
+      irrigation: irrigation.rows,
+    } });
+  });
+
 }

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 type User = { id: string; name: string; email: string; systemRole: "admin" | "user" };
 type Nucleus = { id: string; name: string; city: string; state: string };
 type ReportType = "plants" | "activities" | "irrigation";
+type Analytics = { period: { from: string; to: string }; summary: { totalPlants: number; plantedInPeriod: number; careActivities: number; collectiveActivities: number; totalSectors: number }; plantStatus: { status: string; total: number }[]; evolution: { month: string; total: number }[]; bySector: { sectorId: string; sectorName: string; total: number }[]; careActivities: { activityType: string; total: number }[]; sectorActivities: { activityType: string; total: number }[]; irrigation: { status: string; total: number }[] };
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api/backend/${path}`, { ...init, cache: "no-store", headers: { "content-type": "application/json", ...init?.headers } });
@@ -38,6 +39,9 @@ export default function Reports() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [analytics, setAnalytics] = useState<Analytics | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [analyticsError, setAnalyticsError] = useState("");
 
   const isAdmin = user?.systemRole === "admin";
 
@@ -67,6 +71,32 @@ export default function Reports() {
     }).catch((reason: Error) => { if (active) setError(reason.message); });
     return () => { active = false; };
   }, [isAdmin]);
+
+  useEffect(() => {
+    if (!user || from > to) return;
+    let active = true;
+    setAnalyticsLoading(true);
+    setAnalyticsError("");
+    const params = new URLSearchParams({ from, to });
+    if (isAdmin && nucleusId) params.set("nucleusId", nucleusId);
+    api<Analytics>(`reports/analytics?${params.toString()}`)
+      .then((data) => { if (active) setAnalytics(data); })
+      .catch((reason: Error) => { if (active) setAnalyticsError(reason.message); })
+      .finally(() => { if (active) setAnalyticsLoading(false); });
+    return () => { active = false; };
+  }, [user, from, to, nucleusId, isAdmin]);
+
+  const plantStatusLabels: Record<string, string> = { active: "Saudáveis", needs_attention: "Precisam de atenção", deceased: "Mortas" };
+  const careActivityLabels: Record<string, string> = { planting: "Plantio", watering: "Rega", fertilization: "Adubação", pruning: "Poda", inspection: "Inspeção", maintenance: "Manutenção", photo: "Registro de foto", other: "Outras" };
+  const sectorActivityLabels: Record<string, string> = { cleaning: "Limpeza", fertilization: "Adubação", irrigation_maintenance: "Manutenção da irrigação", planting: "Plantio", pruning: "Poda", repair: "Reparo", mutirao: "Mutirão", other: "Outras" };
+  const irrigationLabels: Record<string, string> = { yes: "Recebendo irrigação", no: "Sem irrigação", unknown: "Não informado" };
+  const combinedActivities = [
+    ...(analytics?.careActivities ?? []).map((item) => ({ key: `care-${item.activityType}`, label: careActivityLabels[item.activityType] ?? item.activityType, total: item.total })),
+    ...(analytics?.sectorActivities ?? []).map((item) => ({ key: `sector-${item.activityType}`, label: `Setor: ${sectorActivityLabels[item.activityType] ?? item.activityType}`, total: item.total })),
+  ].sort((a, b) => b.total - a.total);
+  const maxActivity = Math.max(1, ...combinedActivities.map((item) => item.total));
+  const maxEvolution = Math.max(1, ...(analytics?.evolution ?? []).map((item) => item.total));
+  const monthLabel = (value: string) => new Intl.DateTimeFormat("pt-BR", { month: "short", year: "2-digit", timeZone: "UTC" }).format(new Date(`${value}-01T00:00:00Z`));
 
   async function exportReport() {
     if (from > to) {
@@ -120,7 +150,7 @@ export default function Reports() {
       <section className="dashboard-main">
         <header className="topbar"><div><span className="eyebrow">KENUIWORKS PLANTIOS</span><h1>Relatórios</h1></div><div className="topbar-user">{user?.name}</div></header>
         <div className="content-area reports-content">
-          <div className="welcome-row"><div><h2>Relatórios e indicadores</h2><p>Exporte os dados dos plantios para analisar e compartilhar.</p></div></div>
+          <div className="welcome-row"><div><h2>Relatórios e indicadores</h2><p>Acompanhe os indicadores do núcleo e exporte os dados para analisar e compartilhar.</p></div></div>
           <section className="report-filter-panel">
             <div className="panel-heading"><div><h3>Filtros do relatório</h3><p>Defina o período e o escopo dos dados.</p></div><span className="panel-kicker">EXPORTAÇÃO CSV</span></div>
             <div className="report-filters">
@@ -128,6 +158,26 @@ export default function Reports() {
               <label>Data inicial<input type="date" value={from} max={to} onChange={(event) => setFrom(event.target.value)} /></label>
               <label>Data final<input type="date" value={to} min={from} onChange={(event) => setTo(event.target.value)} /></label>
             </div>
+          </section>
+          <section className="analytics-section">
+            <div className="analytics-heading"><div><h3>Painel de indicadores</h3><p>Acompanhamento do plantio, das atividades e da irrigação no período selecionado.</p></div><span className="panel-kicker">VISÃO ANALÍTICA</span></div>
+            {analyticsLoading && <div className="analytics-loading">Atualizando indicadores...</div>}
+            {analyticsError && <div className="notice-error" role="alert">{analyticsError}</div>}
+            {analytics && <>
+              <div className="analytics-kpis">
+                <article><small>Plantas ativas</small><strong>{analytics.summary.totalPlants}</strong></article>
+                <article><small>Plantadas no período</small><strong>{analytics.summary.plantedInPeriod}</strong></article>
+                <article><small>Cuidados em plantas</small><strong>{analytics.summary.careActivities}</strong></article>
+                <article><small>Atividades coletivas</small><strong>{analytics.summary.collectiveActivities}</strong></article>
+              </div>
+              <div className="analytics-grid">
+                <article className="analytics-card"><div className="analytics-card-heading"><div><h4>Evolução dos plantios</h4><p>Novas plantas por mês · últimos seis meses</p></div></div><div className="analytics-columns">{analytics.evolution.map((item) => <div className="analytics-column" key={item.month}><strong>{item.total}</strong><div className="analytics-column-track"><i style={{height:`${Math.max(4,item.total/maxEvolution*100)}%`}} /></div><small>{monthLabel(item.month)}</small></div>)}{!analytics.evolution.length && <p className="empty-state">Sem plantios no intervalo.</p>}</div></article>
+                <article className="analytics-card"><div className="analytics-card-heading"><div><h4>Situação das plantas</h4><p>Distribuição atual por status</p></div></div><div className="analytics-bars">{analytics.plantStatus.map((item) => <div className="analytics-bar-row" key={item.status}><div><span>{plantStatusLabels[item.status] ?? item.status}</span><b>{item.total}</b></div><div className="analytics-bar-track"><i style={{width:`${item.total/Math.max(1,analytics.summary.totalPlants)*100}%`}} /></div></div>)}{!analytics.plantStatus.length && <p className="empty-state">Nenhuma planta cadastrada.</p>}</div></article>
+                <article className="analytics-card"><div className="analytics-card-heading"><div><h4>Plantas por setor</h4><p>Setores com maior quantidade de plantas</p></div></div><div className="analytics-bars">{analytics.bySector.map((item) => <div className="analytics-bar-row" key={item.sectorId}><div><span>{item.sectorName}</span><b>{item.total}</b></div><div className="analytics-bar-track"><i style={{width:`${item.total/Math.max(1,...analytics.bySector.map((x)=>x.total))*100}%`}} /></div></div>)}{!analytics.bySector.length && <p className="empty-state">Nenhum setor cadastrado.</p>}</div></article>
+                <article className="analytics-card"><div className="analytics-card-heading"><div><h4>Atividades realizadas</h4><p>Cuidados individuais e ações coletivas no período</p></div></div><div className="analytics-bars">{combinedActivities.map((item) => <div className="analytics-bar-row" key={item.key}><div><span>{item.label}</span><b>{item.total}</b></div><div className="analytics-bar-track"><i style={{width:`${item.total/maxActivity*100}%`}} /></div></div>)}{!combinedActivities.length && <p className="empty-state">Nenhuma atividade no período.</p>}</div></article>
+                <article className="analytics-card"><div className="analytics-card-heading"><div><h4>Status da irrigação</h4><p>Situação informada nas plantas</p></div></div><div className="analytics-bars">{analytics.irrigation.map((item) => <div className="analytics-bar-row" key={item.status}><div><span>{irrigationLabels[item.status] ?? item.status}</span><b>{item.total}</b></div><div className="analytics-bar-track"><i style={{width:`${item.total/Math.max(1,...analytics.irrigation.map((x)=>x.total))*100}%`}} /></div></div>)}{!analytics.irrigation.length && <p className="empty-state">Sem dados de irrigação.</p>}</div></article>
+              </div>
+            </>}
           </section>
           <section className="report-options">
             {reportOptions.map((report) => <button type="button" key={report.id} className={`report-option ${selected === report.id ? "selected" : ""}`} onClick={() => { setSelected(report.id); setError(""); setSuccess(""); }}>
