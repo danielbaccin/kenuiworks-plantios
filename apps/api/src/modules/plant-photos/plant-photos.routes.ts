@@ -3,10 +3,14 @@ import multipart from "@fastify/multipart";
 import type { PoolClient } from "pg";
 import { randomUUID } from "node:crypto";
 import { Client } from "minio";
+import sharp from "sharp";
 import { pool } from "../../config/database.js";
 import { checkNucleusAccess } from "../../security/authorization.js";
 
 const MAX_FILE_SIZE = 8 * 1024 * 1024;
+const MAX_IMAGE_PIXELS = 40_000_000;
+const MAX_IMAGE_DIMENSION = 1600;
+const WEBP_QUALITY = 82;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const URL_EXPIRY_SECONDS = 5 * 60;
 
@@ -81,8 +85,42 @@ function hasImageSignature(type: string, buffer: Buffer): boolean {
   return false;
 }
 
-function safeExtension(type: string): string {
-  return type === "image/jpeg" ? "jpg" : type === "image/png" ? "png" : "webp";
+type SupportedImageFormat = "jpeg" | "png" | "webp";
+
+function expectedImageFormat(type: string): SupportedImageFormat | null {
+  if (type === "image/jpeg") return "jpeg";
+  if (type === "image/png") return "png";
+  if (type === "image/webp") return "webp";
+  return null;
+}
+
+async function optimizePlantPhoto(input: Buffer, declaredType: string): Promise<Buffer> {
+  const expectedFormat = expectedImageFormat(declaredType);
+  if (!expectedFormat || !ALLOWED_TYPES.has(declaredType) || !hasImageSignature(declaredType, input)) {
+    throw new Error("UNSUPPORTED_IMAGE_FORMAT");
+  }
+
+  const image = sharp(input, { limitInputPixels: MAX_IMAGE_PIXELS, animated: false, failOn: "error" });
+  const metadata = await image.metadata();
+  if (
+    metadata.format !== expectedFormat ||
+    !metadata.width ||
+    !metadata.height ||
+    (metadata.pages ?? 1) > 1
+  ) {
+    throw new Error("INVALID_IMAGE_CONTENT");
+  }
+
+  return image
+    .rotate()
+    .resize({
+      width: MAX_IMAGE_DIMENSION,
+      height: MAX_IMAGE_DIMENSION,
+      fit: "inside",
+      withoutEnlargement: true,
+    })
+    .webp({ quality: WEBP_QUALITY, effort: 4, smartSubsample: true })
+    .toBuffer();
 }
 
 export async function plantPhotosRoutes(app: FastifyInstance): Promise<void> {
@@ -135,9 +173,19 @@ export async function plantPhotosRoutes(app: FastifyInstance): Promise<void> {
         return reply.code(415).send({ error: "UNSUPPORTED_MEDIA_TYPE", message: "Formatos permitidos: JPEG, PNG e WebP. O conteúdo do arquivo também precisa corresponder ao formato informado." });
       }
 
+      const originalSizeBytes = fileBuffer.length;
+      const originalContentType = contentType;
+      try {
+        fileBuffer = await optimizePlantPhoto(fileBuffer, contentType);
+      } catch (error) {
+        request.log.warn({ err: error, plantId: request.params.plantId }, "Imagem inválida ou não suportada para otimização");
+        return reply.code(415).send({ error: "INVALID_IMAGE", message: "Não foi possível processar a imagem. Envie um JPEG, PNG ou WebP válido, sem animação." });
+      }
+      contentType = "image/webp";
+
       const photoId = randomUUID();
       const assetId = randomUUID();
-      const objectKey = `plants/${request.params.plantId}/${photoId}.${safeExtension(contentType)}`;
+      const objectKey = `plants/${request.params.plantId}/${photoId}.webp`;
       const client = await pool.connect();
       let uploaded = false;
       let started = false;
@@ -160,7 +208,7 @@ export async function plantPhotosRoutes(app: FastifyInstance): Promise<void> {
            VALUES ($1, $2, $3, $4, $5, $6, $7)`,
           [photoId, request.params.plantId, assetId, caption, isCover, isPublic, request.user.sub],
         );
-        await recordPhotoAudit(client, { nucleusId: plant.nucleusId, actorUserId: request.user.sub, photoId, action: "create", afterData: { plantId: request.params.plantId, caption, isCover, isPublic, contentType, sizeBytes: fileBuffer.length } });
+        await recordPhotoAudit(client, { nucleusId: plant.nucleusId, actorUserId: request.user.sub, photoId, action: "create", afterData: { plantId: request.params.plantId, caption, isCover, isPublic, originalContentType, contentType, originalSizeBytes, sizeBytes: fileBuffer.length } });
         await client.query("COMMIT"); started = false;
       } catch (error) {
         if (started) await client.query("ROLLBACK");
@@ -171,7 +219,7 @@ export async function plantPhotosRoutes(app: FastifyInstance): Promise<void> {
       }
 
       return reply.code(201).send({
-        data: { id: photoId, plant_id: request.params.plantId, caption, is_cover: isCover, is_public: isPublic, content_type: contentType, size_bytes: fileBuffer.length, url: await signedPhotoUrl(objectKey) },
+        data: { id: photoId, plant_id: request.params.plantId, caption, is_cover: isCover, is_public: isPublic, content_type: contentType, size_bytes: fileBuffer.length, original_size_bytes: originalSizeBytes, url: await signedPhotoUrl(objectKey) },
       });
     },
   );
