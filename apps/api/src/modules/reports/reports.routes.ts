@@ -184,7 +184,7 @@ export async function reportsRoutes(app: FastifyInstance): Promise<void> {
         `SELECT TO_CHAR(DATE_TRUNC('month', p.planted_at), 'YYYY-MM') AS month, COUNT(*)::int AS total
            FROM plants p JOIN sectors s ON s.id=p.sector_id AND s.is_active=TRUE
           WHERE p.status <> 'removed' AND p.planted_at IS NOT NULL
-            AND p.planted_at >= ($2::date - INTERVAL '5 months') AND p.planted_at < ($3::date + INTERVAL '1 day')
+            AND p.planted_at >= $2::date AND p.planted_at < ($3::date + INTERVAL '1 day')
             AND ($1::uuid IS NULL OR s.nucleus_id=$1)
           GROUP BY DATE_TRUNC('month', p.planted_at) ORDER BY DATE_TRUNC('month', p.planted_at)`,
         [nucleusId, range.from, range.to],
