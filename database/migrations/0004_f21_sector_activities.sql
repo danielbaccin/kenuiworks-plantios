@@ -1,0 +1,5 @@
+BEGIN;
+CREATE TABLE sector_activities (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), nucleus_id UUID NOT NULL REFERENCES nuclei(id) ON DELETE RESTRICT, sector_id UUID NOT NULL REFERENCES sectors(id) ON DELETE RESTRICT, activity_type VARCHAR(30) NOT NULL CHECK(activity_type IN ('cleaning','fertilization','irrigation_maintenance','planting','pruning','repair','mutirao','other')), title VARCHAR(180) NOT NULL, description TEXT, performed_at TIMESTAMPTZ NOT NULL, observations TEXT, recorded_by_user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE(id,nucleus_id));
+CREATE INDEX sector_activities_nucleus_date_idx ON sector_activities(nucleus_id,performed_at DESC);
+CREATE TABLE sector_activity_participants (activity_id UUID NOT NULL, nucleus_id UUID NOT NULL, user_id UUID NOT NULL, PRIMARY KEY(activity_id,user_id), FOREIGN KEY(activity_id,nucleus_id) REFERENCES sector_activities(id,nucleus_id) ON DELETE RESTRICT, FOREIGN KEY(nucleus_id,user_id) REFERENCES nucleus_members(nucleus_id,user_id) ON DELETE RESTRICT);
+COMMIT;
