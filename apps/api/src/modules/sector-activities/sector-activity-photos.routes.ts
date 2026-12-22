@@ -12,6 +12,15 @@ if(!endpoint||!accessKey||!secretKey) throw new Error("Configuração do MinIO a
 const minio=new Client({endPoint:endpoint,port,useSSL,accessKey,secretKey});
 const allowed=new Set(["image/jpeg","image/png","image/webp"]);
 export async function sectorActivityPhotosRoutes(app:FastifyInstance):Promise<void>{
+
+  app.get<{Params:{nucleusId:string;activityId:string}}>("/nuclei/:nucleusId/sector-activities/:activityId/photos",async(req,reply)=>{
+    const {nucleusId,activityId}=req.params;
+    const allowed=await checkNucleusAccess(req,reply,nucleusId,["monitor","collaborator"]);if(!allowed)return;
+    const result=await pool.query<{id:string;object_key:string}>(`SELECT p.id,m.object_key FROM sector_activity_photos p JOIN media_assets m ON m.id=p.media_asset_id JOIN sector_activities a ON a.id=p.activity_id WHERE a.id=$1 AND a.nucleus_id=$2 ORDER BY p.created_at`,[activityId,nucleusId]);
+    const data=await Promise.all(result.rows.map(async photo=>({id:photo.id,url:await minio.presignedGetObject(bucket,photo.object_key,300)})));
+    return reply.send({data});
+  });
+
   app.post<{Params:{nucleusId:string;activityId:string}}>("/nuclei/:nucleusId/sector-activities/:activityId/photos",async(req,reply)=>{
     const {nucleusId,activityId}=req.params;
     const access=await checkNucleusAccess(req,reply,nucleusId,["monitor","collaborator"]);if(!access)return;
