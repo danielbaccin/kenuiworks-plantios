@@ -26,8 +26,8 @@ export async function sectorActivityPhotosRoutes(app:FastifyInstance):Promise<vo
     const access=await checkNucleusAccess(req,reply,nucleusId,["monitor","collaborator"]);if(!access)return;
     const activity=await pool.query("SELECT id FROM sector_activities WHERE id=$1 AND nucleus_id=$2",[activityId,nucleusId]);
     if(!activity.rowCount)return reply.code(404).send({message:"Atividade não encontrada."});
-    let file:Buffer|undefined, mime="";
-    try{const part=await req.file({limits:{fileSize:8*1024*1024}});if(part){mime=part.mimetype;file=await part.toBuffer();}}
+    let file:Buffer|undefined, mime="", originalName="foto";
+    try{const part=await req.file({limits:{fileSize:8*1024*1024}});if(part){mime=part.mimetype;originalName=part.filename;file=await part.toBuffer();}}
     catch(e){if(typeof e==="object"&&e!==null&&"code"in e&&e.code==="FST_REQ_FILE_TOO_LARGE")return reply.code(413).send({message:"A foto deve ter no máximo 8 MB."});throw e;}
     if(!file||!allowed.has(mime))return reply.code(415).send({message:"Envie uma foto JPEG, PNG ou WebP de até 8 MB."});
     const signature=(mime==="image/jpeg"&&file[0]===255&&file[1]===216&&file[2]===255)||(mime==="image/png"&&file.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))||(mime==="image/webp"&&file.toString("ascii",0,4)==="RIFF"&&file.toString("ascii",8,12)==="WEBP");
@@ -37,7 +37,7 @@ export async function sectorActivityPhotosRoutes(app:FastifyInstance):Promise<vo
     await minio.putObject(bucket,key,optimized,optimized.length,{"Content-Type":"image/webp"});
     const client=await pool.connect();let started=false;
     try{await client.query("BEGIN");started=true;
-      await client.query("INSERT INTO media_assets(id,bucket_name,object_key,original_name,content_type,size_bytes,visibility,uploaded_by_user_id) VALUES($1,$2,$3,$4,'image/webp',$5,'private',$6)",[assetId,bucket,key,(part?.filename??"foto").slice(0,255),optimized.length,req.user.sub]);
+      await client.query("INSERT INTO media_assets(id,bucket_name,object_key,original_name,content_type,size_bytes,visibility,uploaded_by_user_id) VALUES($1,$2,$3,$4,'image/webp',$5,'private',$6)",[assetId,bucket,key,originalName.slice(0,255),optimized.length,req.user.sub]);
       await client.query("INSERT INTO sector_activity_photos(id,activity_id,media_asset_id,created_by_user_id) VALUES($1,$2,$3,$4)",[id,activityId,assetId,req.user.sub]);
       await client.query("INSERT INTO audit_events(nucleus_id,actor_user_id,entity_type,entity_id,action,after_data) VALUES($1,$2,'sector_activity_photo',$3,'create',$4)",[nucleusId,req.user.sub,id,{activityId,contentType:"image/webp",sizeBytes:optimized.length}]);
       await client.query("COMMIT");started=false;
