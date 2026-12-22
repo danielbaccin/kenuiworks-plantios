@@ -99,7 +99,7 @@ export async function reportsRoutes(app: FastifyInstance): Promise<void> {
          LEFT JOIN plant_species ps ON ps.id = p.species_id
         WHERE ($1::uuid IS NULL OR s.nucleus_id = $1)
           AND p.status <> 'removed'
-          AND p.created_at >= $2::date AND p.created_at < ($3::date + INTERVAL '1 day')
+          AND p.planted_at >= $2::date AND p.planted_at < ($3::date + INTERVAL '1 day')
         ORDER BY n.name, s.name, p.created_at DESC`,
       [scope.nucleusId, range.from, range.to],
     );
@@ -136,15 +136,15 @@ export async function reportsRoutes(app: FastifyInstance): Promise<void> {
     const scope = await resolveReportScope(request, reply);
     if (!scope) return;
     const result = await pool.query(
-      `SELECT n.name AS nucleus, s.name AS sector, 'Sistema do setor' AS record_type,
-              ir.system_type AS irrigation, ir.frequency, NULL::text AS plant, NULL::text AS status
+      `SELECT n.name AS nucleus, s.name AS sector, 'Sistema do setor'::text AS record_type,
+              ir.system_type::text AS irrigation, ir.frequency_per_week::text AS frequency, NULL::text AS plant, NULL::text AS status
          FROM sector_irrigation_settings ir
          INNER JOIN sectors s ON s.id = ir.sector_id AND s.is_active = TRUE
          INNER JOIN nuclei n ON n.id = s.nucleus_id AND n.is_active = TRUE
         WHERE ($1::uuid IS NULL OR s.nucleus_id = $1)
         UNION ALL
-       SELECT n.name, s.name, 'Status da planta',
-              p.irrigation_status, NULL::text, COALESCE(p.name, p.code, 'Sem identificação'), p.status
+       SELECT n.name, s.name, 'Status da planta'::text,
+              p.irrigation_status::text, NULL::text, COALESCE(p.name, p.code, 'Sem identificação'), p.status::text
          FROM plants p
          INNER JOIN sectors s ON s.id = p.sector_id AND s.is_active = TRUE
          INNER JOIN nuclei n ON n.id = s.nucleus_id AND n.is_active = TRUE
