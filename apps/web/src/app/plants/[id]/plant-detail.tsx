@@ -105,9 +105,11 @@ export default function PlantDetail({ plantId }: { plantId: string }) {
     } finally { setUploadingPhoto(false); }
   }
 
-  async function copyPublicLink() {
+  function sharePublicLink() {
     if (!qrCode || !origin) return;
-    await navigator.clipboard.writeText(new URL(qrCode.publicPath, origin).toString());
+    const url = new URL(qrCode.publicPath, origin).toString();
+    const message = `Conheça esta planta no KenuiWorks Plantios: ${url}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
   }
 
   async function logout() {
@@ -119,7 +121,7 @@ export default function PlantDetail({ plantId }: { plantId: string }) {
   if (loading) return <main className="detail-loading"><span className="spinner" />Carregando detalhes da planta...</main>;
   if (error || !detail) return (
     <main className="dashboard-shell">
-      <aside className="sidebar"><div className="sidebar-brand"><span className="brand-mark">K</span><span>KENUIWORKS <b>PLANTIOS</b></span></div><div className="sidebar-bottom"><div className="user-mini"><b>{user?.name}</b><span>{user?.systemRole === "admin" ? "Administrador geral" : "Equipe do núcleo"}</span></div><button className="icon-button logout-button" onClick={logout} aria-label="Sair">↪</button></div></aside>
+      <aside className="sidebar"><div className="sidebar-brand"><span className="brand-mark">K</span><span>KENUIWORKS <b>PLANTIOS</b></span></div><input className="sidebar-collapse-toggle" type="checkbox" id="sidebar-collapse" /><label className="sidebar-collapse-label" htmlFor="sidebar-collapse" title="Recolher ou expandir menu"><span className="collapse-wide">‹</span><span className="collapse-narrow">›</span></label><div className="sidebar-bottom"><div className="user-mini"><b>{user?.name}</b><span>{user?.systemRole === "admin" ? "Administrador geral" : "Equipe do núcleo"}</span></div><button className="icon-button logout-button" onClick={logout} aria-label="Sair">↪</button></div></aside>
       <section className="dashboard-main"><header className="topbar"><div><span className="eyebrow">KENUIWORKS PLANTIOS</span><h1>Detalhes da planta</h1></div></header><div className="content-area"><div className="notice-error" role="alert">{error || "Planta não encontrada."}<button onClick={() => router.push("/plants")}>Voltar para plantas</button></div></div></section>
     </main>
   );
@@ -133,7 +135,9 @@ export default function PlantDetail({ plantId }: { plantId: string }) {
         <div className="side-section-label">MENU PRINCIPAL</div>
         <a className="side-link" href="/dashboard"><span>▦</span> Visão geral</a>
         <a className="side-link active" href="/plants"><span>♧</span> Plantios</a>
-        <div className="side-link muted-link"><span>▤</span> Atividades <small>em breve</small></div>
+        {user?.systemRole === "admin" && <a className="side-link" href="/team"><span>♙</span> Equipe</a>}
+        <a className="side-link" href="/reports"><span>▥</span> Relatórios</a>
+        <a className="side-link" href="/activities"><span>☷</span> Atividades</a>
         <div className="sidebar-bottom"><div className="avatar">{user?.name?.slice(0,1).toUpperCase() ?? "U"}</div><div className="user-mini"><b>{user?.name}</b><span>{user?.systemRole === "admin" ? "Administrador geral" : "Equipe do núcleo"}</span></div><button className="icon-button" onClick={logout} title="Sair" aria-label="Sair">↪</button></div>
       </aside>
       <section className="dashboard-main">
@@ -187,7 +191,7 @@ export default function PlantDetail({ plantId }: { plantId: string }) {
             </section>
             <section className="detail-card">
               <div className="detail-card-heading"><div><h3>QR Code</h3><p>Acesso rápido à ficha</p></div><span>▦</span></div>
-              {qrCode ? <div className="qr-detail"><span className={qrCode.isActive ? "qr-active" : "qr-inactive"}>{qrCode.isActive ? "Ativo" : "Inativo"}</span>{qrCode.isActive ? <><div className="qr-preview">{origin ? <QRCodeSVG ref={qrSvgRef} value={new URL(qrCode.publicPath, origin).toString()} size={220} level="H" includeMargin bgColor="#ffffff" fgColor="#185638" title="QR Code público da planta" /> : <span className="qr-placeholder">Preparando QR Code...</span>}</div><p className="qr-public-url">{origin ? new URL(qrCode.publicPath, origin).toString() : qrCode.publicPath}</p><div className="qr-actions"><a className="qr-download" href={origin ? new URL(qrCode.publicPath, origin).toString() : "#"} target="_blank" rel="noopener noreferrer">Abrir página pública ↗</a><button onClick={copyPublicLink} disabled={!origin}>Copiar link público</button><button className="qr-download" onClick={downloadQrCode} disabled={!origin}>Baixar QR Code</button></div></> : <p className="detail-empty">Este QR Code está inativo e não pode ser utilizado.</p>}</div> : <p className="detail-empty">Esta planta ainda não possui QR Code.</p>}
+              {qrCode ? <div className="qr-detail"><span className={qrCode.isActive ? "qr-active" : "qr-inactive"}>{qrCode.isActive ? "Ativo" : "Inativo"}</span>{qrCode.isActive ? <><div className="qr-preview">{origin ? <QRCodeSVG ref={qrSvgRef} value={new URL(qrCode.publicPath, origin).toString()} size={220} level="H" includeMargin bgColor="#ffffff" fgColor="#185638" title="QR Code público da planta" /> : <span className="qr-placeholder">Preparando QR Code...</span>}</div><p className="qr-public-url">{origin ? new URL(qrCode.publicPath, origin).toString() : qrCode.publicPath}</p><div className="qr-actions"><button type="button" onClick={sharePublicLink} disabled={!origin} className="qr-share-whatsapp"><span>◉</span> Compartilhar no WhatsApp</button><button className="qr-download" onClick={downloadQrCode} disabled={!origin}>Baixar QR Code <span aria-hidden="true">↓</span></button></div></> : <p className="detail-empty">Este QR Code está inativo e não pode ser utilizado.</p>}</div> : <p className="detail-empty">Esta planta ainda não possui QR Code.</p>}
             </section>
           </div>
           <p className="detail-updated">Ficha consultada em {dateLabel(new Date().toISOString(), true)}</p>
