@@ -37,6 +37,7 @@ export default function PlantsList() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isMonitor, setIsMonitor] = useState(false);
   const [nuclei, setNuclei] = useState<Nucleus[]>([]);
   const [sectors, setSectors] = useState<Sector[]>([]);
   const [species, setSpecies] = useState<Species[]>([]);
@@ -60,6 +61,10 @@ export default function PlantsList() {
         const currentUser = JSON.parse(saved) as User;
         const admin = currentUser.systemRole === "admin";
         if (active) { setUser(currentUser); setIsAdmin(admin); }
+        if (!admin) {
+          const membership = await api<{ role: "monitor" | "collaborator" }>("team/me");
+          if (active) setIsMonitor(membership.role === "monitor");
+        }
 
         const [speciesResponse, summaryResponse] = await Promise.all([
           api<Species[]>("plant-species"),
@@ -148,7 +153,9 @@ export default function PlantsList() {
         <div className="side-section-label">MENU PRINCIPAL</div>
         <a className="side-link" href="/dashboard"><span>▦</span> Visão geral</a>
         <a className="side-link active" href="/plants"><span>♧</span> Plantios</a>
-        <div className="side-link muted-link"><span>▤</span> Atividades <small>em breve</small></div>
+        {(isAdmin || isMonitor) && <a className="side-link" href="/team"><span>♙</span> Equipe</a>}
+        <a className="side-link" href="/reports"><span>▥</span> Relatórios</a>
+        <a className="side-link" href="/activities"><span>☷</span> Atividades</a>
         <div className="sidebar-bottom"><div className="avatar">{user?.name?.slice(0, 1).toUpperCase() ?? "U"}</div><div className="user-mini"><b>{user?.name ?? "Usuário"}</b><span>{isAdmin ? "Administrador geral" : "Equipe do núcleo"}</span></div><button className="icon-button logout-button" onClick={logout} title="Sair" aria-label="Sair">↪</button></div>
       </aside>
       <section className="dashboard-main">

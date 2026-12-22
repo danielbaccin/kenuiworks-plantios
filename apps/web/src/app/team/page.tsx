@@ -116,6 +116,8 @@ export default function TeamPage() {
         <a className="side-link" href="/dashboard"><span>▦</span> Visão geral</a>
         <a className="side-link" href="/plants"><span>♧</span> Plantios</a>
         <a className="side-link active" href="/team"><span>♙</span> Equipe</a>
+        <a className="side-link" href="/reports"><span>▥</span> Relatórios</a>
+        <a className="side-link" href="/activities"><span>☷</span> Atividades</a>
         <div className="sidebar-bottom"><div className="avatar">K</div><div className="user-mini"><b>Equipe</b><span>{isAdmin ? "Administrador geral" : "Monitor do núcleo"}</span></div><button className="icon-button logout-button" onClick={logout} title="Sair" aria-label="Sair">↪</button></div>
       </aside>
       <section className="dashboard-main">

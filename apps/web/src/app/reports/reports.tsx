@@ -7,6 +7,13 @@ type User = { id: string; name: string; email: string; systemRole: "admin" | "us
 type Nucleus = { id: string; name: string; city: string; state: string };
 type ReportType = "plants" | "activities" | "irrigation";
 
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/api/backend/${path}`, { ...init, cache: "no-store", headers: { "content-type": "application/json", ...init?.headers } });
+  const payload = await response.json();
+  if (!response.ok) throw new Error(payload.message ?? "Não foi possível concluir a operação.");
+  return payload.data as T;
+}
+
 const reportOptions: { id: ReportType; title: string; description: string; filename: string }[] = [
   { id: "plants", title: "Relatório de plantios", description: "Plantas, espécies, setores, situação e datas de plantio.", filename: "relatorio-plantios.csv" },
   { id: "activities", title: "Relatório de atividades", description: "Histórico de cuidados, datas, responsáveis e plantas relacionadas.", filename: "relatorio-atividades.csv" },
@@ -22,6 +29,7 @@ function currentMonthRange() {
 export default function Reports() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
+  const [isMonitor, setIsMonitor] = useState(false);
   const [nuclei, setNuclei] = useState<Nucleus[]>([]);
   const [nucleusId, setNucleusId] = useState("");
   const [from, setFrom] = useState(currentMonthRange().from);
@@ -41,6 +49,10 @@ export default function Reports() {
       if (!saved) throw new Error("SESSION_EXPIRED");
       const parsed = JSON.parse(saved) as User;
       if (active) setUser(parsed);
+        if (parsed.systemRole !== "admin") {
+          const membership = await api<{ role: "monitor" | "collaborator" }>("team/me");
+          if (active) setIsMonitor(membership.role === "monitor");
+        }
     }).catch(() => { if (active) router.replace("/login"); });
     return () => { active = false; };
   }, [router]);
@@ -100,8 +112,9 @@ export default function Reports() {
         <div className="side-section-label">MENU PRINCIPAL</div>
         <a className="side-link" href="/dashboard"><span>▦</span> Visão geral</a>
         <a className="side-link" href="/plants"><span>♧</span> Plantios</a>
-        <a className="side-link active" href="/reports"><span>▤</span> Relatórios</a>
-        {(isAdmin) && <a className="side-link" href="/team"><span>♙</span> Equipe</a>}
+        {(isAdmin || isMonitor) && <a className="side-link" href="/team"><span>♙</span> Equipe</a>}
+        <a className="side-link active" href="/reports"><span>▥</span> Relatórios</a>
+        <a className="side-link" href="/activities"><span>☷</span> Atividades</a>
         <div className="sidebar-bottom"><div className="avatar">{user?.name?.slice(0, 1).toUpperCase() ?? "U"}</div><div className="user-mini"><b>{user?.name ?? "Usuário"}</b><span>{isAdmin ? "Administrador geral" : "Equipe do núcleo"}</span></div></div>
       </aside>
       <section className="dashboard-main">
