@@ -206,6 +206,14 @@ export async function plantsRoutes(app: FastifyInstance): Promise<void> {
         INNER JOIN sectors s ON s.id = p.sector_id AND s.is_active = TRUE
         INNER JOIN nuclei n ON n.id = s.nucleus_id AND n.is_active = TRUE
         LEFT JOIN plant_species ps ON ps.id = p.species_id
+        LEFT JOIN LATERAL (
+          SELECT ma.object_key
+            FROM plant_photos pp
+            INNER JOIN media_assets ma ON ma.id = pp.media_asset_id
+           WHERE pp.plant_id = p.id AND pp.is_cover = TRUE
+           ORDER BY pp.created_at DESC
+           LIMIT 1
+        ) cover ON TRUE
         WHERE ${filters.join(" AND ")}`;
 
       const [countResult, result] = await Promise.all([
@@ -232,14 +240,6 @@ export async function plantsRoutes(app: FastifyInstance): Promise<void> {
              p.updated_at AS "updatedAt",
              cover.object_key AS "coverObjectKey"
            ${fromSql}
-           LEFT JOIN LATERAL (
-             SELECT ma.object_key
-               FROM plant_photos pp
-               INNER JOIN media_assets ma ON ma.id = pp.media_asset_id
-              WHERE pp.plant_id = p.id AND pp.is_cover = TRUE
-              ORDER BY pp.created_at DESC
-              LIMIT 1
-           ) cover ON TRUE
            ORDER BY p.created_at DESC, p.id
            LIMIT $6 OFFSET $7`,
           [...values, limit, offset],
