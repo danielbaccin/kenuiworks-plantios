@@ -12,6 +12,7 @@ if(!endpoint||!accessKey||!secretKey) throw new Error("Configuração do MinIO a
 const minio=new Client({endPoint:endpoint,port,useSSL,accessKey,secretKey});
 const allowed=new Set(["image/jpeg","image/png","image/webp"]);
 export async function sectorActivityPhotosRoutes(app:FastifyInstance):Promise<void>{
+  await app.register(multipart,{limits:{files:1,fileSize:8*1024*1024,fields:0,parts:1}});
 
   app.get<{Params:{nucleusId:string;activityId:string}}>("/nuclei/:nucleusId/sector-activities/:activityId/photos",async(req,reply)=>{
     const {nucleusId,activityId}=req.params;
