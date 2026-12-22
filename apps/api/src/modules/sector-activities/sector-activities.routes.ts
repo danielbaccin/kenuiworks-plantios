@@ -235,4 +235,86 @@ export async function sectorActivitiesRoutes(app: FastifyInstance): Promise<void
       }
     },
   );
+
+  app.patch<{ Params: { nucleusId: string; activityId: string }; Body: ActivityBody }>(
+    "/nuclei/:nucleusId/sector-activities/:activityId",
+    {
+      schema: {
+        params: {
+          type: "object", required: ["nucleusId", "activityId"],
+          properties: { nucleusId: { type: "string", format: "uuid" }, activityId: { type: "string", format: "uuid" } },
+        },
+        body: {
+          type: "object", required: ["sectorId", "activityType", "title", "performedAt"],
+          additionalProperties: false,
+          properties: {
+            sectorId: { type: "string", format: "uuid" },
+            activityType: { type: "string", enum: [...activityTypes] },
+            title: { type: "string", minLength: 2, maxLength: 180 },
+            description: { type: ["string", "null"], maxLength: 5000 },
+            performedAt: { type: "string", format: "date-time" },
+            observations: { type: ["string", "null"], maxLength: 5000 },
+            participantIds: { type: "array", uniqueItems: true, maxItems: 300, items: { type: "string", format: "uuid" } },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { nucleusId, activityId } = request.params;
+      const allowed = await checkNucleusAccess(request, reply, nucleusId, ["monitor"]);
+      if (!allowed) return;
+      const client = await pool.connect();
+      let transactionOpen = false;
+      try {
+        await client.query("BEGIN");
+        transactionOpen = true;
+        const existing = await client.query(
+          "SELECT id, sector_id, activity_type, title, description, performed_at, observations FROM sector_activities WHERE id = $1 AND nucleus_id = $2 FOR UPDATE",
+          [activityId, nucleusId],
+        );
+        if (!existing.rowCount) {
+          await client.query("ROLLBACK"); transactionOpen = false;
+          return reply.code(404).send({ message: "Atividade não encontrada." });
+        }
+        const sector = await client.query(
+          "SELECT 1 FROM sectors WHERE id = $1 AND nucleus_id = $2 AND is_active = TRUE",
+          [request.body.sectorId, nucleusId],
+        );
+        if (!sector.rowCount) {
+          await client.query("ROLLBACK"); transactionOpen = false;
+          return reply.code(400).send({ message: "Setor inválido para este núcleo." });
+        }
+        const participantIds = [...new Set(request.body.participantIds ?? [])];
+        if (participantIds.length) {
+          const valid = await client.query(
+            "SELECT user_id FROM nucleus_members WHERE nucleus_id = $1 AND is_active = TRUE AND user_id = ANY($2::uuid[])",
+            [nucleusId, participantIds],
+          );
+          if (valid.rowCount !== participantIds.length) {
+            await client.query("ROLLBACK"); transactionOpen = false;
+            return reply.code(400).send({ message: "Participantes devem ser membros ativos do núcleo." });
+          }
+        }
+        const before = existing.rows[0];
+        await client.query(
+          "UPDATE sector_activities SET sector_id=$2, activity_type=$3, title=$4, description=$5, performed_at=$6, observations=$7, updated_at=NOW() WHERE id=$1",
+          [activityId, request.body.sectorId, request.body.activityType, request.body.title.trim(), request.body.description ?? null, request.body.performedAt, request.body.observations ?? null],
+        );
+        await client.query("DELETE FROM sector_activity_participants WHERE activity_id=$1", [activityId]);
+        for (const participantId of participantIds) {
+          await client.query("INSERT INTO sector_activity_participants(activity_id,nucleus_id,user_id) VALUES($1,$2,$3)", [activityId,nucleusId,participantId]);
+        }
+        await client.query(
+          "INSERT INTO audit_events(nucleus_id,actor_user_id,entity_type,entity_id,action,before_data,after_data) VALUES($1,$2,'sector_activity',$3,'update',$4,$5)",
+          [nucleusId,request.user.sub,activityId,before,{...request.body,participantIds}],
+        );
+        await client.query("COMMIT"); transactionOpen = false;
+        return reply.send({ data: { id: activityId } });
+      } catch (error) {
+        if (transactionOpen) await client.query("ROLLBACK");
+        throw error;
+      } finally { client.release(); }
+    },
+  );
+
 }
