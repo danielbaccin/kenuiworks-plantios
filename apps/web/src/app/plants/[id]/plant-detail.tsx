@@ -135,7 +135,9 @@ export default function PlantDetail({ plantId }: { plantId: string }) {
         <div className="side-section-label">MENU PRINCIPAL</div>
         <a className="side-link" href="/dashboard"><span>▦</span> Visão geral</a>
         <a className="side-link active" href="/plants"><span>♧</span> Plantios</a>
-        <div className="side-link muted-link"><span>▤</span> Atividades <small>em breve</small></div>
+        {user?.systemRole === "admin" && <a className="side-link" href="/team"><span>♙</span> Equipe</a>}
+        <a className="side-link" href="/reports"><span>▥</span> Relatórios</a>
+        <a className="side-link" href="/activities"><span>☷</span> Atividades</a>
         <div className="sidebar-bottom"><div className="avatar">{user?.name?.slice(0,1).toUpperCase() ?? "U"}</div><div className="user-mini"><b>{user?.name}</b><span>{user?.systemRole === "admin" ? "Administrador geral" : "Equipe do núcleo"}</span></div><button className="icon-button" onClick={logout} title="Sair" aria-label="Sair">↪</button></div>
       </aside>
       <section className="dashboard-main">
