@@ -105,9 +105,11 @@ export default function PlantDetail({ plantId }: { plantId: string }) {
     } finally { setUploadingPhoto(false); }
   }
 
-  async function copyPublicLink() {
+  function sharePublicLink() {
     if (!qrCode || !origin) return;
-    await navigator.clipboard.writeText(new URL(qrCode.publicPath, origin).toString());
+    const url = new URL(qrCode.publicPath, origin).toString();
+    const message = `Conheça esta planta no KenuiWorks Plantios: ${url}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
   }
 
   async function logout() {
