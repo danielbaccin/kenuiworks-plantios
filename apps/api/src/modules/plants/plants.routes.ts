@@ -229,8 +229,17 @@ export async function plantsRoutes(app: FastifyInstance): Promise<void> {
              p.status,
              p.observations,
              p.created_at AS "createdAt",
-             p.updated_at AS "updatedAt"
+             p.updated_at AS "updatedAt",
+             cover.object_key AS "coverObjectKey"
            ${fromSql}
+           LEFT JOIN LATERAL (
+             SELECT ma.object_key
+               FROM plant_photos pp
+               INNER JOIN media_assets ma ON ma.id = pp.media_asset_id
+              WHERE pp.plant_id = p.id AND pp.is_cover = TRUE
+              ORDER BY pp.created_at DESC
+              LIMIT 1
+           ) cover ON TRUE
            ORDER BY p.created_at DESC, p.id
            LIMIT $6 OFFSET $7`,
           [...values, limit, offset],
@@ -238,8 +247,12 @@ export async function plantsRoutes(app: FastifyInstance): Promise<void> {
       ]);
 
       const total = Number(countResult.rows[0]?.total ?? 0);
+      const data = await Promise.all(result.rows.map(async (plant) => ({
+        ...plant,
+        coverImageUrl: plant.coverObjectKey ? await signedPhotoUrl(plant.coverObjectKey) : null,
+      })));
       return reply.send({
-        data: result.rows,
+        data,
         pagination: {
           page,
           limit,
