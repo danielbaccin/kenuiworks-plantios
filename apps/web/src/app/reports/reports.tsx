@@ -7,6 +7,13 @@ type User = { id: string; name: string; email: string; systemRole: "admin" | "us
 type Nucleus = { id: string; name: string; city: string; state: string };
 type ReportType = "plants" | "activities" | "irrigation";
 
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/api/backend/${path}`, { ...init, cache: "no-store", headers: { "content-type": "application/json", ...init?.headers } });
+  const payload = await response.json();
+  if (!response.ok) throw new Error(payload.message ?? "Não foi possível concluir a operação.");
+  return payload.data as T;
+}
+
 const reportOptions: { id: ReportType; title: string; description: string; filename: string }[] = [
   { id: "plants", title: "Relatório de plantios", description: "Plantas, espécies, setores, situação e datas de plantio.", filename: "relatorio-plantios.csv" },
   { id: "activities", title: "Relatório de atividades", description: "Histórico de cuidados, datas, responsáveis e plantas relacionadas.", filename: "relatorio-atividades.csv" },
