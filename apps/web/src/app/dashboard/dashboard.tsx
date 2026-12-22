@@ -105,7 +105,7 @@ export default function Dashboard() {
   return (
     <main className="dashboard-shell">
       <aside className="sidebar">
-        <div className="sidebar-brand"><span className="brand-mark">K</span><span>KENUIWORKS <b>PLANTIOS</b></span></div>
+        <div className="sidebar-brand"><span className="brand-mark">K</span><span>KENUIWORKS <b>PLANTIOS</b></span></div><input className="sidebar-collapse-toggle" type="checkbox" id="sidebar-collapse" /><label className="sidebar-collapse-label" htmlFor="sidebar-collapse" title="Recolher ou expandir menu"><span className="collapse-wide">‹</span><span className="collapse-narrow">›</span></label>
         <div className="side-section-label">MENU PRINCIPAL</div>
         <div className="side-link active"><span>▦</span> Visão geral</div>
         <a className="side-link" href="/plants"><span>♧</span> Plantios</a>
