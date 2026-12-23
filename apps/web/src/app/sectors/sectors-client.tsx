@@ -26,6 +26,7 @@ export default function SectorsClient() {
   const [members, setMembers] = useState<Member[]>([]);
   const [selected, setSelected] = useState<SectorDetail | null>(null);
   const [editing, setEditing] = useState<Sector | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [responsibleUserId, setResponsibleUserId] = useState("");
@@ -64,8 +65,8 @@ export default function SectorsClient() {
     try { const detail = await api<SectorDetail>(`sectors/${sector.id}`); setSelected(detail); setEditing(null); }
     catch (e) { setError(e instanceof Error ? e.message : "Erro ao abrir setor."); }
   }
-  function startCreate() { setEditing(null); setName(""); setDescription(""); setResponsibleUserId(""); setSelected(null); }
-  function startEdit(sector: Sector) { setEditing(sector); setName(sector.name); setDescription(sector.description ?? ""); setResponsibleUserId(sector.responsible_user_id ?? ""); setSelected(null); }
+  function startCreate() { setEditing(null); setFormOpen(true); setName(""); setDescription(""); setResponsibleUserId(""); setSelected(null); }
+  function startEdit(sector: Sector) { setEditing(sector); setFormOpen(true); setName(sector.name); setDescription(sector.description ?? ""); setResponsibleUserId(sector.responsible_user_id ?? ""); setSelected(null); }
 
   async function save(event: FormEvent) {
     event.preventDefault(); if (!nucleusId) return;
@@ -73,7 +74,7 @@ export default function SectorsClient() {
     try {
       const body = JSON.stringify({ name: name.trim(), description: description.trim() || null, responsibleUserId: responsibleUserId || null });
       const saved = await api<Sector>(editing ? `sectors/${editing.id}` : `nuclei/${nucleusId}/sectors`, { method: editing ? "PUT" : "POST", body });
-      await load(); setEditing(null); setName(""); setDescription(""); setResponsibleUserId("");
+      await load(); setEditing(null); setFormOpen(false); setName(""); setDescription(""); setResponsibleUserId("");
       if (editing) await openSector(saved);
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível salvar o setor."); }
     finally { setSaving(false); }
@@ -96,7 +97,7 @@ export default function SectorsClient() {
         <div className="welcome-row"><div><h2>Gestão de setores</h2><p>Cadastre, organize e acompanhe os setores do núcleo.</p></div><button className="plant-create-button" onClick={startCreate}>+ Novo setor</button></div>
         {isAdmin && <label className="nucleus-picker">Núcleo <select value={nucleusId} onChange={e=>{setNucleusId(e.target.value);setSelected(null);}}>{nuclei.map(n=><option key={n.id} value={n.id}>{n.name} · {n.city}/{n.state}</option>)}</select></label>}
         {error && <div className="notice-error" role="alert">{error}</div>}
-        {editing !== null || name !== "" ? <section className="panel sector-form-panel"><div className="panel-heading"><div><h3>{editing ? "Editar setor" : "Cadastrar setor"}</h3><p>Informe os dados principais do setor.</p></div><button className="clear-filters" onClick={()=>{setEditing(null);setName("");setDescription("");}}>Cancelar</button></div><form className="sector-form" onSubmit={save}><label>Nome do setor<input required minLength={2} maxLength={160} value={name} onChange={e=>setName(e.target.value)} placeholder="Ex.: Casa das Crianças"/></label><label>Descrição<textarea rows={3} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Informações sobre o setor"/></label><label>Responsável<select value={responsibleUserId} onChange={e=>setResponsibleUserId(e.target.value)}><option value="">Não definido</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label><button className="primary-button" disabled={saving}>{saving ? "Salvando..." : "Salvar setor"}</button></form></section> : null}
+        {formOpen ? <section className="panel sector-form-panel"><div className="panel-heading"><div><h3>{editing ? "Editar setor" : "Cadastrar setor"}</h3><p>Informe os dados principais do setor.</p></div><button className="clear-filters" onClick={()=>{setEditing(null);setFormOpen(false);setName("");setDescription("");}}>Cancelar</button></div><form className="sector-form" onSubmit={save}><label>Nome do setor<input required minLength={2} maxLength={160} value={name} onChange={e=>setName(e.target.value)} placeholder="Ex.: Casa das Crianças"/></label><label>Descrição<textarea rows={3} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Informações sobre o setor"/></label><label>Responsável<select value={responsibleUserId} onChange={e=>setResponsibleUserId(e.target.value)}><option value="">Não definido</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label><button className="primary-button" disabled={saving}>{saving ? "Salvando..." : "Salvar setor"}</button></form></section> : null}
         {selected && <section className="panel sector-detail-panel"><div className="panel-heading"><div><h3>{selected.name}</h3><p>{selected.description || "Detalhes e indicadores do setor."}</p></div><div className="sector-actions"><button onClick={()=>startEdit(selected)}>Editar</button><button onClick={shareSector}>Compartilhar no WhatsApp</button><button onClick={()=>setSelected(null)}>Fechar</button></div></div><div className="metric-grid sector-metrics"><article className="metric-card"><div className="metric-top">Total de plantas</div><strong>{selected.totalPlants}</strong></article><article className="metric-card"><div className="metric-top">Atividades realizadas</div><strong>{selected.totalActivities}</strong></article><article className="metric-card"><div className="metric-top">Atividades coletivas</div><strong>{selected.collectiveActivities}</strong></article><article className="metric-card"><div className="metric-top">Cuidados individuais</div><strong>{selected.plantCareActivities}</strong></article></div><p className="sector-responsible"><b>Responsável:</b> {selected.responsibleName || "Não definido"}</p><h4>Plantas do setor</h4><div className="sector-plant-list">{selected.plants.map(p=><a key={p.id} href={`/plants/${p.id}`}><span><b>{p.name || p.code || "Planta sem identificação"}</b><small>{p.speciesName || "Espécie não informada"}</small></span><span>Ver planta →</span></a>)}{!selected.plants.length && <p>Nenhuma planta cadastrada neste setor.</p>}</div></section>}
         <section className="panel sector-list-panel"><div className="panel-heading"><div><h3>Setores cadastrados</h3><p>{sectors.length} setores ativos neste núcleo.</p></div></div>{loading ? <div className="dashboard-loading">Carregando setores...</div> : <div className="sector-cards">{sectors.map(s=><article key={s.id} className="sector-card"><button className="sector-card-open" onClick={()=>void openSector(s)}><span className="sector-card-icon">▦</span><span><b>{s.name}</b><small>{s.description || "Sem descrição"}</small></span><strong>→</strong></button><button className="sector-card-edit" onClick={()=>startEdit(s)}>Editar</button></article>)}{!sectors.length && <div className="plants-empty"><h3>Nenhum setor cadastrado</h3><p>Crie o primeiro setor para organizar os plantios.</p></div>}</div>}</section>
       </div>
