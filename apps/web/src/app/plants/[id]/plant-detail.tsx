@@ -134,7 +134,7 @@ export default function PlantDetail({ plantId }: { plantId: string }) {
         <div className="sidebar-brand"><span className="brand-mark">K</span><span>KENUIWORKS <b>PLANTIOS</b></span></div>
         <div className="side-section-label">MENU PRINCIPAL</div>
         <a className="side-link" href="/dashboard"><span>▦</span> Visão geral</a>
-        <a className="side-link active" href="/plants"><span>♧</span> Plantios</a>
+        <a className="side-link active" href="/plants"><span>♧</span> Plantios</a><a className="side-link" href="/sectors"><span>▦</span> Setores</a>
         {user?.systemRole === "admin" && <a className="side-link" href="/team"><span>♙</span> Equipe</a>}
         <a className="side-link" href="/reports"><span>▥</span> Relatórios</a>
         <a className="side-link" href="/activities"><span>☷</span> Atividades</a>
