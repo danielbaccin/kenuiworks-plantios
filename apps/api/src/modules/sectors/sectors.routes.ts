@@ -228,7 +228,36 @@ export async function sectorsRoutes(
         });
       }
 
-      return reply.send({ data: sector });
+      const [plants, activities, recentPlants, responsible, care] = await Promise.all([
+        pool.query<{ total: string }>("SELECT COUNT(*)::text AS total FROM plants WHERE sector_id = $1", [sector.id]),
+        pool.query<{ total: string }>("SELECT COUNT(*)::text AS total FROM sector_activities WHERE sector_id = $1", [sector.id]),
+        pool.query(
+          `SELECT p.id, p.name, p.code, ps.common_name AS "speciesName", p.status
+             FROM plants p LEFT JOIN plant_species ps ON ps.id = p.species_id
+            WHERE p.sector_id = $1 ORDER BY p.created_at DESC LIMIT 100`,
+          [sector.id],
+        ),
+        sector.responsible_user_id
+          ? pool.query<{ name: string }>("SELECT name FROM users WHERE id = $1", [sector.responsible_user_id])
+          : Promise.resolve({ rows: [] as { name: string }[] }),
+        pool.query<{ total: string }>(
+          "SELECT COUNT(*)::text AS total FROM care_activities ca JOIN plants p ON p.id = ca.plant_id WHERE p.sector_id = $1",
+          [sector.id],
+        ),
+      ]);
+
+      const collective = Number(activities.rows[0]?.total ?? 0);
+      return reply.send({
+        data: {
+          ...sector,
+          totalPlants: Number(plants.rows[0]?.total ?? 0),
+          totalActivities: collective + Number(care.rows[0]?.total ?? 0),
+          collectiveActivities: collective,
+          plantCareActivities: Number(care.rows[0]?.total ?? 0),
+          responsibleName: responsible.rows[0]?.name ?? null,
+          plants: recentPlants.rows,
+        },
+      });
     },
   );
 
