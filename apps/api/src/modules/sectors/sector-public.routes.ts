@@ -160,9 +160,9 @@ export async function sectorPublicRoutes(app: FastifyInstance): Promise<void> {
           ORDER BY p.created_at DESC LIMIT 100`, [request.params.id]),
       pool.query(
         `SELECT a.id, a.title, a.description, a.activity_type AS "activityType",
-                a.performed_at AS "performedAt", u.name AS "recordedBy",
+                a.performed_at AS "performedAt",
                 photo.object_key AS "photoObjectKey"
-           FROM sector_activities a JOIN users u ON u.id = a.recorded_by_user_id
+           FROM sector_activities a
            LEFT JOIN LATERAL (
              SELECT ma.object_key FROM sector_activity_photos sap
              JOIN media_assets ma ON ma.id = sap.media_asset_id
