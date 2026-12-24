@@ -1,0 +1,9 @@
+BEGIN;
+CREATE TABLE sector_cover_photos (
+  sector_id UUID PRIMARY KEY REFERENCES sectors(id) ON DELETE RESTRICT,
+  media_asset_id UUID NOT NULL UNIQUE REFERENCES media_assets(id) ON DELETE RESTRICT,
+  created_by_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+COMMIT;

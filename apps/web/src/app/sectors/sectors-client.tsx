@@ -7,7 +7,7 @@ type User = { id: string; name: string; email: string; systemRole: "admin" | "us
 type Nucleus = { id: string; name: string; city: string; state: string };
 type Sector = { id: string; nucleus_id: string; name: string; description: string | null; responsible_user_id: string | null; is_active: boolean };
 type Member = { id: string; name: string };
-type SectorDetail = Sector & { totalPlants: number; totalActivities: number; collectiveActivities: number; plantCareActivities: number; responsibleName: string | null; plants: { id: string; name: string | null; code: string | null; speciesName: string | null; status: string }[] };
+type SectorDetail = Sector & { coverUrl: string | null; totalPlants: number; totalActivities: number; collectiveActivities: number; plantCareActivities: number; responsibleName: string | null; plants: { id: string; name: string | null; code: string | null; speciesName: string | null; status: string }[] };
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api/backend/${path}`, { ...init, cache: "no-store", headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } });
@@ -33,6 +33,8 @@ export default function SectorsClient() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverUploading, setCoverUploading] = useState(false);
   const isAdmin = user?.systemRole === "admin";
 
   useEffect(() => {
@@ -62,7 +64,15 @@ export default function SectorsClient() {
   useEffect(() => { void load(); }, [nucleusId]);
 
   async function openSector(sector: Sector) {
-    try { const detail = await api<SectorDetail>(`sectors/${sector.id}`); setSelected(detail); setEditing(null); }
+    try {
+      const [detail, cover] = await Promise.all([
+        api<SectorDetail>(`sectors/${sector.id}`),
+        api<{ url: string | null }>(`sectors/${sector.id}/cover`),
+      ]);
+      setSelected({ ...detail, coverUrl: cover.url });
+      setCoverFile(null);
+      setEditing(null);
+    }
     catch (e) { setError(e instanceof Error ? e.message : "Erro ao abrir setor."); }
   }
   function startCreate() { setEditing(null); setFormOpen(true); setName(""); setDescription(""); setResponsibleUserId(""); setSelected(null); }
@@ -78,6 +88,28 @@ export default function SectorsClient() {
       if (editing) await openSector(saved);
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível salvar o setor."); }
     finally { setSaving(false); }
+  }
+
+  async function uploadCover(event: FormEvent) {
+    event.preventDefault();
+    if (!selected || !coverFile) return;
+    setCoverUploading(true); setError("");
+    try {
+      const form = new FormData();
+      form.append("file", coverFile);
+      const response = await fetch(`/api/backend/sectors/${selected.id}/cover`, { method: "POST", body: form });
+      const payload = await response.json().catch(() => ({})) as { data?: { url?: string }; message?: string };
+      if (response.status === 401) throw new Error("SESSION_EXPIRED");
+      if (!response.ok) throw new Error(payload.message ?? "Não foi possível enviar a foto de capa.");
+      setSelected({ ...selected, coverUrl: payload.data?.url ?? null });
+      setCoverFile(null);
+      const input = document.getElementById("sector-cover-file") as HTMLInputElement | null;
+      if (input) input.value = "";
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "Erro ao enviar a foto.";
+      if (message === "SESSION_EXPIRED") router.replace("/login");
+      else setError(message);
+    } finally { setCoverUploading(false); }
   }
 
   async function logout() { await fetch("/api/logout", { method: "POST" }); localStorage.removeItem("plantios_user"); router.replace("/login"); }
@@ -98,7 +130,7 @@ export default function SectorsClient() {
         {isAdmin && <label className="nucleus-picker">Núcleo <select value={nucleusId} onChange={e=>{setNucleusId(e.target.value);setSelected(null);}}>{nuclei.map(n=><option key={n.id} value={n.id}>{n.name} · {n.city}/{n.state}</option>)}</select></label>}
         {error && <div className="notice-error" role="alert">{error}</div>}
         {formOpen ? <section className="panel sector-form-panel"><div className="panel-heading"><div><h3>{editing ? "Editar setor" : "Cadastrar setor"}</h3><p>Informe os dados principais do setor.</p></div><button className="clear-filters" onClick={()=>{setEditing(null);setFormOpen(false);setName("");setDescription("");}}>Cancelar</button></div><form className="sector-form" onSubmit={save}><label>Nome do setor<input required minLength={2} maxLength={160} value={name} onChange={e=>setName(e.target.value)} placeholder="Ex.: Casa das Crianças"/></label><label>Descrição<textarea rows={3} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Informações sobre o setor"/></label><label>Responsável<select value={responsibleUserId} onChange={e=>setResponsibleUserId(e.target.value)}><option value="">Não definido</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label><button className="primary-button" disabled={saving}>{saving ? "Salvando..." : "Salvar setor"}</button></form></section> : null}
-        {selected && <section className="panel sector-detail-panel"><div className="panel-heading"><div><h3>{selected.name}</h3><p>{selected.description || "Detalhes e indicadores do setor."}</p></div><div className="sector-actions"><button onClick={()=>startEdit(selected)}>Editar</button><button onClick={shareSector}>Compartilhar no WhatsApp</button><button onClick={()=>setSelected(null)}>Fechar</button></div></div><div className="metric-grid sector-metrics"><article className="metric-card"><div className="metric-top">Total de plantas</div><strong>{selected.totalPlants}</strong></article><article className="metric-card"><div className="metric-top">Atividades realizadas</div><strong>{selected.totalActivities}</strong></article><article className="metric-card"><div className="metric-top">Atividades coletivas</div><strong>{selected.collectiveActivities}</strong></article><article className="metric-card"><div className="metric-top">Cuidados individuais</div><strong>{selected.plantCareActivities}</strong></article></div><p className="sector-responsible"><b>Responsável:</b> {selected.responsibleName || "Não definido"}</p><h4>Plantas do setor</h4><div className="sector-plant-list">{selected.plants.map(p=><a key={p.id} href={`/plants/${p.id}`}><span><b>{p.name || p.code || "Planta sem identificação"}</b><small>{p.speciesName || "Espécie não informada"}</small></span><span>Ver planta →</span></a>)}{!selected.plants.length && <p>Nenhuma planta cadastrada neste setor.</p>}</div></section>}
+        {selected && <section className="panel sector-detail-panel"><div className="panel-heading"><div><h3>{selected.name}</h3><p>{selected.description || "Detalhes e indicadores do setor."}</p></div><div className="sector-actions"><button onClick={()=>startEdit(selected)}>Editar</button><button onClick={shareSector}>Compartilhar no WhatsApp</button><a href={`/public/sectors/${selected.id}`} target="_blank" rel="noreferrer">Ver página pública</a><button onClick={()=>setSelected(null)}>Fechar</button></div></div><form className="sector-cover-form" onSubmit={uploadCover}><div>{selected.coverUrl ? <img src={selected.coverUrl} alt={`Capa do setor ${selected.name}`} /> : <span className="sector-cover-placeholder">Sem foto de capa</span>}</div><label>Foto de capa do setor<input id="sector-cover-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setCoverFile(e.target.files?.[0] ?? null)} /></label><button className="primary-button" disabled={!coverFile || coverUploading}>{coverUploading ? "Enviando..." : "Enviar foto"}</button><small>JPEG, PNG ou WebP · máximo de 8 MB. A imagem será otimizada.</small></form><div className="metric-grid sector-metrics"><article className="metric-card"><div className="metric-top">Total de plantas</div><strong>{selected.totalPlants}</strong></article><article className="metric-card"><div className="metric-top">Atividades realizadas</div><strong>{selected.totalActivities}</strong></article><article className="metric-card"><div className="metric-top">Atividades coletivas</div><strong>{selected.collectiveActivities}</strong></article><article className="metric-card"><div className="metric-top">Cuidados individuais</div><strong>{selected.plantCareActivities}</strong></article></div><p className="sector-responsible"><b>Responsável:</b> {selected.responsibleName || "Não definido"}</p><h4>Plantas do setor</h4><div className="sector-plant-list">{selected.plants.map(p=><a key={p.id} href={`/plants/${p.id}`}><span><b>{p.name || p.code || "Planta sem identificação"}</b><small>{p.speciesName || "Espécie não informada"}</small></span><span>Ver planta →</span></a>)}{!selected.plants.length && <p>Nenhuma planta cadastrada neste setor.</p>}</div></section>}
         <section className="panel sector-list-panel"><div className="panel-heading"><div><h3>Setores cadastrados</h3><p>{sectors.length} setores ativos neste núcleo.</p></div></div>{loading ? <div className="dashboard-loading">Carregando setores...</div> : <div className="sector-cards">{sectors.map(s=><article key={s.id} className="sector-card"><button className="sector-card-open" onClick={()=>void openSector(s)}><span className="sector-card-icon">▦</span><span><b>{s.name}</b><small>{s.description || "Sem descrição"}</small></span><strong>→</strong></button><button className="sector-card-edit" onClick={()=>startEdit(s)}>Editar</button></article>)}{!sectors.length && <div className="plants-empty"><h3>Nenhum setor cadastrado</h3><p>Crie o primeiro setor para organizar os plantios.</p></div>}</div>}</section>
       </div>
     </section>
