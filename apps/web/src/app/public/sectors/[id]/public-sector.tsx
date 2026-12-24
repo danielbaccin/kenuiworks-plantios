@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import styles from "./public-sector.module.css";
 
 type Plant = { id: string; name: string; code: string | null; speciesName: string | null; status: string; imageUrl: string | null };
-type Activity = { id: string; title: string; description: string | null; activityType: string; performedAt: string; recordedBy: string; imageUrl: string | null };
+type Activity = { id: string; title: string; description: string | null; activityType: string; performedAt: string; imageUrl: string | null };
 type PublicData = {
   sector: { id: string; name: string; description: string | null; responsibleName: string | null; coverUrl: string | null };
   nucleus: { id: string; name: string; city: string; state: string };
@@ -69,7 +69,7 @@ export default function PublicSectorPage({ sectorId }: { sectorId: string }) {
             <div className={styles.sectionHeading}><h2>Atividades coletivas</h2><span>{data.activities.length} recentes</span></div>
             {data.activities.length ? <div className={styles.activities}>{data.activities.map((activity) => <article key={activity.id} className={styles.activity}>
               {activity.imageUrl && <img src={activity.imageUrl} alt={activity.title}/>}
-              <div><div className={styles.activityMeta}>{activityLabels[activity.activityType] || activity.activityType} · {dateLabel(activity.performedAt)}</div><strong>{activity.title}</strong>{activity.description && <p>{activity.description}</p>}<small>Registrada por {activity.recordedBy}</small></div>
+              <div><div className={styles.activityMeta}>{activityLabels[activity.activityType] || activity.activityType} · {dateLabel(activity.performedAt)}</div><strong>{activity.title}</strong>{activity.description && <p>{activity.description}</p>}</div>
             </article>)}</div> : <p className={styles.empty}>Nenhuma atividade coletiva registrada.</p>}
           </section>
           <footer className={styles.cardFooter}>Informações públicas disponibilizadas pela equipe responsável pelo núcleo.</footer>
