@@ -46,7 +46,10 @@ export default function TeamPage() {
           const allNuclei = await api<Nucleus[]>("nuclei?includeSetup=true");
           if (!active) return;
           setNuclei(allNuclei);
-          if (allNuclei[0]) setNucleusId(allNuclei[0].id);
+          const requestedNucleusId = new URLSearchParams(window.location.search).get("nucleusId");
+          const requestedNucleus = allNuclei.find(n => n.id === requestedNucleusId);
+          if (requestedNucleus) setNucleusId(requestedNucleus.id);
+          else if (allNuclei[0]) setNucleusId(allNuclei[0].id);
         } else {
           const membership = await api<{ nucleusId: string; role: "monitor" | "collaborator" }>("team/me");
           if (membership.role !== "monitor") {
