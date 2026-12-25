@@ -339,6 +339,12 @@ export async function teamRoutes(app: FastifyInstance): Promise<void> {
           "UPDATE team_invitations SET accepted_at = NOW() WHERE id = $1",
           [invitation.id],
         );
+        if (invitation.role === "monitor") {
+          await client.query(
+            "UPDATE nuclei SET status = 'active', updated_at = NOW() WHERE id = $1 AND status = 'setup'",
+            [invitation.nucleus_id],
+          );
+        }
         await recordAudit(client, {
           nucleusId: invitation.nucleus_id, actorUserId: user.id,
           entityType: "nucleus_member", entityId: user.id,
