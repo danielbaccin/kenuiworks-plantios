@@ -114,7 +114,7 @@ export default function Dashboard() {
         <div className="sidebar-brand"><span className="brand-mark">K</span><span>KENUIWORKS <b>PLANTIOS</b></span></div><input className="sidebar-collapse-toggle" type="checkbox" id="sidebar-collapse" /><label className="sidebar-collapse-label" htmlFor="sidebar-collapse" title="Recolher ou expandir menu"><span className="collapse-wide">‹</span><span className="collapse-narrow">›</span></label>
         <div className="side-section-label">MENU PRINCIPAL</div>
         <div className="side-link active"><span>▦</span> Visão geral</div>
-        <a className="side-link" href="/plants"><span>♧</span> Plantios</a><a className="side-link" href="/sectors"><span>▦</span> Setores</a>
+        <a className="side-link" href="/plants"><span>♧</span> Plantios</a><a className="side-link" href="/sectors"><span>▦</span> Setores</a>{isAdmin && <a className="side-link" href="/nuclei"><span>⌂</span> Núcleos</a>}
         {(isAdmin || nucleusRole === "monitor") && <a className="side-link" href="/team"><span>♙</span> Equipe</a>}
         <a className="side-link" href="/reports"><span>▥</span> Relatórios</a>
         <a className="side-link" href="/activities"><span>☷</span> Atividades</a>
