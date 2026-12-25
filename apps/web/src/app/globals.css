@@ -476,3 +476,7 @@ button{cursor:pointer}
 .nucleus-status.setup{background:#fff4df;color:#8b5b0b}
 .nucleus-success{padding:12px 14px;margin:12px 0;border:1px solid #cfe1d4;border-radius:9px;background:#f1f8f2;color:#27623b;font-size:12px}
 @media(max-width:720px){.nucleus-form{grid-template-columns:1fr}.nucleus-form-panel,.nucleus-list-panel{padding:15px}.nucleus-admin-list article{align-items:flex-start;flex-direction:column}.nucleus-admin-meta{align-items:flex-start;text-align:left}.nucleus-form .nucleus-description{grid-column:auto}}
+
+.nucleus-status.inactive{background:#fcebea;color:#9b302b}
+.nucleus-status-action{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;color:var(--ink);font-size:11px;font-weight:700;cursor:pointer}
+.nucleus-status-action:hover{border-color:var(--green-dark);color:var(--green-dark)}
