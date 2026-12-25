@@ -47,6 +47,26 @@ export async function authenticateUser(
     return null;
   }
 
+  if (user.system_role !== "admin") {
+    const access = await pool.query<{ has_active_nucleus: boolean; has_membership: boolean }>(
+      `SELECT
+         EXISTS (
+           SELECT 1 FROM nucleus_members nm
+           INNER JOIN nuclei n ON n.id = nm.nucleus_id
+           WHERE nm.user_id = $1 AND nm.is_active = TRUE
+             AND n.is_active = TRUE AND n.status = 'active'
+         ) AS has_active_nucleus,
+         EXISTS (
+           SELECT 1 FROM nucleus_members nm
+           WHERE nm.user_id = $1 AND nm.is_active = TRUE
+         ) AS has_membership`,
+      [user.id],
+    );
+    if (access.rows[0]?.has_membership && !access.rows[0]?.has_active_nucleus) {
+      throw new Error("NUCLEUS_INACTIVE");
+    }
+  }
+
   await pool.query(
     `UPDATE users
         SET last_login_at = NOW(),
