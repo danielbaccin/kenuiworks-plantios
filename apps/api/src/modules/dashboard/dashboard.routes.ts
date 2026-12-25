@@ -45,7 +45,7 @@ async function resolveScope(
   const memberships = await pool.query<{ nucleus_id: string }>(
     `SELECT nm.nucleus_id
        FROM nucleus_members nm
-       INNER JOIN nuclei n ON n.id = nm.nucleus_id AND n.is_active = TRUE
+       INNER JOIN nuclei n ON n.id = nm.nucleus_id AND n.is_active = TRUE AND n.status = 'active'
       WHERE nm.user_id = $1 AND nm.is_active = TRUE
       ORDER BY n.name ASC`,
     [request.user.sub],
@@ -136,7 +136,7 @@ export async function dashboardRoutes(app: FastifyInstance): Promise<void> {
              FROM nuclei n
              LEFT JOIN sectors s ON s.nucleus_id = n.id AND s.is_active = TRUE
              LEFT JOIN plants p ON p.sector_id = s.id AND p.status <> 'removed'
-            WHERE n.is_active = TRUE
+            WHERE n.is_active = TRUE AND n.status = 'active'
             GROUP BY n.id, n.name
             ORDER BY "plantCount" DESC, n.name ASC`,
         );
