@@ -43,8 +43,8 @@ async function recordAudit(
 export async function teamRoutes(app: FastifyInstance): Promise<void> {
   app.get("/team/me", async (request, reply) => {
     await request.jwtVerify();
-    const result = await pool.query<{ nucleus_id: string; role: TeamRole }>(
-      `SELECT nm.nucleus_id, nm.role
+    const result = await pool.query<{ nucleus_id: string; role: TeamRole; nucleus_name: string; city: string; state: string }>(
+      `SELECT nm.nucleus_id, nm.role, n.name AS nucleus_name, n.city, n.state
          FROM nucleus_members nm
          INNER JOIN nuclei n ON n.id = nm.nucleus_id AND n.is_active = TRUE
          INNER JOIN users u ON u.id = nm.user_id AND u.is_active = TRUE
@@ -57,7 +57,7 @@ export async function teamRoutes(app: FastifyInstance): Promise<void> {
     if (!membership) {
       return reply.code(403).send({ error: "FORBIDDEN", message: "Usuário não possui vínculo ativo com um núcleo." });
     }
-    return reply.send({ data: { nucleusId: membership.nucleus_id, role: membership.role } });
+    return reply.send({ data: { nucleusId: membership.nucleus_id, nucleusName: membership.nucleus_name, city: membership.city, state: membership.state, role: membership.role } });
   });
 
   app.get<{ Params: { nucleusId: string } }>(
