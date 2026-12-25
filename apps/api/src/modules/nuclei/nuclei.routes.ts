@@ -44,6 +44,32 @@ export async function nucleiRoutes(app: FastifyInstance): Promise<void> {
     },
   );
 
+  app.patch<{ Params: { nucleusId: string }; Body: { status: "active" | "inactive" } }>(
+    "/nuclei/:nucleusId/status",
+    {
+      preHandler: requireAdmin,
+      schema: {
+        params: { type: "object", required: ["nucleusId"], properties: { nucleusId: { type: "string", format: "uuid" } } },
+        body: { type: "object", required: ["status"], additionalProperties: false, properties: { status: { type: "string", enum: ["active", "inactive"] } } },
+      },
+    },
+    async (request, reply) => {
+      const { nucleusId } = request.params;
+      const { status } = request.body;
+      const updated = await pool.query(
+        `UPDATE nuclei SET status = $2, updated_at = NOW()
+          WHERE id = $1 AND is_active = TRUE
+            AND (status = 'active' OR status = 'inactive')
+          RETURNING id, name, status`,
+        [nucleusId, status],
+      );
+      if (!updated.rowCount) {
+        return reply.code(404).send({ error: "NOT_FOUND", message: "Núcleo não encontrado ou ainda está em configuração." });
+      }
+      return reply.send({ data: updated.rows[0] });
+    },
+  );
+
   app.post<{ Body: CreateNucleusBody }>(
     "/nuclei",
     {
