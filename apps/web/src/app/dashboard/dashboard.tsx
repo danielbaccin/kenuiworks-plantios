@@ -27,6 +27,7 @@ export default function Dashboard() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [nucleusRole, setNucleusRole] = useState<"monitor" | "collaborator" | null>(null);
+  const [currentNucleus, setCurrentNucleus] = useState<Nucleus | null>(null);
   const [nuclei, setNuclei] = useState<Nucleus[]>([]);
   const [selectedNucleus, setSelectedNucleus] = useState("");
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -55,8 +56,11 @@ export default function Dashboard() {
   useEffect(() => {
     if (!user || isAdmin) return;
     let active = true;
-    api<{ role: "monitor" | "collaborator" }>("team/me").then((membership) => {
-      if (active) setNucleusRole(membership.role);
+    api<{ role: "monitor" | "collaborator"; nucleusId: string; nucleusName: string; city: string; state: string }>("team/me").then((membership) => {
+      if (active) {
+        setNucleusRole(membership.role);
+        setCurrentNucleus({ id: membership.nucleusId, name: membership.nucleusName, city: membership.city, state: membership.state });
+      }
     }).catch(() => { if (active) setNucleusRole(null); });
     return () => { active = false; };
   }, [user, isAdmin]);
@@ -117,6 +121,11 @@ export default function Dashboard() {
       <section className="dashboard-main">
         <header className="topbar"><div><span className="eyebrow">KENUIWORKS PLANTIOS</span><h1>Visão geral</h1></div><div className="topbar-user"><span className="online-dot" />{user?.name}</div></header>
         <div className="content-area">
+          <section className="current-nucleus" aria-label="Núcleo atual">
+            <span className="current-nucleus-label">{isAdmin && !selectedNucleus ? "ABRANGÊNCIA" : "NÚCLEO"}</span>
+            <strong>{isAdmin ? (selectedNucleus ? nuclei.find((item) => item.id === selectedNucleus)?.name ?? "Núcleo selecionado" : "Todos os núcleos") : currentNucleus?.name ?? "Carregando núcleo..."}</strong>
+            {!(isAdmin && !selectedNucleus) && <small>{isAdmin ? nuclei.find((item) => item.id === selectedNucleus)?.city + "/" + nuclei.find((item) => item.id === selectedNucleus)?.state : currentNucleus ? `${currentNucleus.city}/${currentNucleus.state}` : ""}</small>}
+          </section>
           <div className="welcome-row"><div><h2>Olá, {user?.name?.split(" ")[0] ?? "bem-vindo"}! <span>🌱</span></h2><p>Aqui está o resumo dos seus plantios.</p></div>{isAdmin && <label className="nucleus-picker">Núcleo<select value={selectedNucleus} onChange={(event) => setSelectedNucleus(event.target.value)}><option value="">Todos os núcleos</option>{nuclei.map((nucleus) => <option key={nucleus.id} value={nucleus.id}>{nucleus.name} · {nucleus.city}/{nucleus.state}</option>)}</select></label>}</div>
           {error && <div className="notice-error" role="alert">{error}<button onClick={() => void loadDashboard()}>Tentar novamente</button></div>}
           {loading ? <div className="dashboard-loading"><span className="spinner" />Carregando indicadores...</div> : summary && <>
