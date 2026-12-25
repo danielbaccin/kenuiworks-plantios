@@ -94,8 +94,8 @@ export async function dashboardRoutes(app: FastifyInstance): Promise<void> {
 
       const [nuclei, sectors, plants, species, activities, irrigation] = await Promise.all([
         scope.nucleusId
-          ? pool.query("SELECT COUNT(*)::int AS total FROM nuclei WHERE id = $1 AND is_active = TRUE", [scope.nucleusId])
-          : pool.query("SELECT COUNT(*)::int AS total FROM nuclei WHERE is_active = TRUE"),
+          ? pool.query("SELECT COUNT(*)::int AS total FROM nuclei WHERE id = $1 AND is_active = TRUE AND status = 'active'", [scope.nucleusId])
+          : pool.query("SELECT COUNT(*)::int AS total FROM nuclei WHERE is_active = TRUE AND status = 'active'"),
         pool.query(`SELECT COUNT(*)::int AS total FROM sectors s WHERE s.is_active = TRUE${condition}`, values),
         pool.query(`SELECT COUNT(*)::int AS total FROM plants p INNER JOIN sectors s ON s.id = p.sector_id WHERE s.is_active = TRUE AND p.status <> 'removed'${condition}`, values),
         pool.query(`SELECT COUNT(DISTINCT p.species_id)::int AS total FROM plants p INNER JOIN sectors s ON s.id = p.sector_id WHERE s.is_active = TRUE AND p.status <> 'removed' AND p.species_id IS NOT NULL${condition}`, values),
