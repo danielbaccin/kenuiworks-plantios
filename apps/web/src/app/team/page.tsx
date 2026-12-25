@@ -45,7 +45,7 @@ export default function TeamPage() {
         if (parsed.systemRole === "admin") {
           const allNuclei = await api<Nucleus[]>("nuclei?includeSetup=true");
           if (!active) return;
-          setNuclei(allNuclei);
+          setNuclei(allNuclei.filter(n => n.status !== "inactive"));
           const requestedNucleusId = new URLSearchParams(window.location.search).get("nucleusId");
           const requestedNucleus = allNuclei.find(n => n.id === requestedNucleusId);
           if (requestedNucleus) setNucleusId(requestedNucleus.id);
