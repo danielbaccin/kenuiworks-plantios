@@ -125,6 +125,39 @@ export async function sectorPublicRoutes(app: FastifyInstance): Promise<void> {
     return reply.code(201).send({ data: { url: await signedPhotoUrl(objectKey) } });
   });
 
+  app.delete<{ Params: { id: string } }>("/sectors/:id/cover", async (request, reply) => {
+    await request.jwtVerify();
+    const sector = await getSector(request.params.id);
+    if (!sector) return reply.code(404).send({ error: "NOT_FOUND", message: "Setor não encontrado." });
+    const allowed = await checkNucleusAccess(request, reply, sector.nucleus_id, ["monitor"]);
+    if (!allowed) return;
+
+    const client = await pool.connect();
+    let previous: { media_asset_id: string; bucket_name: string; object_key: string } | undefined;
+    try {
+      await client.query("BEGIN");
+      const existing = await client.query<{ media_asset_id: string; bucket_name: string; object_key: string }>(
+        `SELECT ma.id AS media_asset_id, ma.bucket_name, ma.object_key
+           FROM sector_cover_photos scp JOIN media_assets ma ON ma.id = scp.media_asset_id
+          WHERE scp.sector_id = $1 FOR UPDATE OF scp, ma`, [sector.id]);
+      previous = existing.rows[0];
+      if (previous) {
+        await client.query("DELETE FROM sector_cover_photos WHERE sector_id = $1", [sector.id]);
+        await client.query("DELETE FROM media_assets WHERE id = $1", [previous.media_asset_id]);
+        await client.query(
+          `INSERT INTO audit_events (nucleus_id, actor_user_id, entity_type, entity_id, action, before_data, after_data)
+           VALUES ($1, $2, 'sector_cover', $3, 'delete', $4, NULL)`,
+          [sector.nucleus_id, request.user.sub, sector.id, { mediaAssetId: previous.media_asset_id }]);
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally { client.release(); }
+    if (previous) await minio.removeObject(previous.bucket_name, previous.object_key).catch((error) => request.log.error({ err: error }, "Falha ao remover foto do setor"));
+    return reply.code(204).send();
+  });
+
   app.get<{ Params: { id: string } }>("/public/sectors/:id", async (request, reply) => {
     const sectorResult = await pool.query(
       `SELECT s.id, s.name, s.description, s.responsible_user_id,
