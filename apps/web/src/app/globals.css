@@ -445,3 +445,11 @@ button{cursor:pointer}
 .sector-cover-form small{width:100%;font-size:10px;color:var(--muted)}
 .sector-actions a{display:inline-flex;align-items:center;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 11px;font-size:11px;color:var(--green-dark);font-weight:700;text-decoration:none}
 @media(max-width:720px){.sector-cover-form{align-items:stretch}.sector-cover-form>div{width:100%;height:150px;flex-basis:100%}.sector-cover-form label{min-width:100%}.sector-cover-form button{width:100%}}
+
+
+/* F25 — identificação do núcleo no painel principal */
+.current-nucleus{display:flex;flex-direction:column;gap:4px;margin:0 0 22px;padding:15px 18px;border:1px solid #cfe2d5;border-left:4px solid var(--green);border-radius:11px;background:linear-gradient(100deg,#edf6ef 0%,#fff 78%)}
+.current-nucleus-label{font-size:9px;font-weight:800;letter-spacing:1.7px;color:var(--green)}
+.current-nucleus strong{font:800 19px Manrope,sans-serif;letter-spacing:-.35px;color:var(--ink)}
+.current-nucleus small{font-size:11px;color:var(--muted)}
+@media(max-width:700px){.current-nucleus{margin-bottom:18px;padding:13px 15px}.current-nucleus strong{font-size:17px}}
