@@ -452,3 +452,8 @@ button{cursor:pointer}
 .nucleus-context span{font-size:9px;font-weight:800;letter-spacing:1.5px;color:#5f7867}
 .nucleus-context strong{font:800 19px/1.25 Manrope,sans-serif;color:var(--green-dark);overflow-wrap:anywhere}
 @media(max-width:720px){.nucleus-context{margin:-7px 0 19px;padding:13px 14px}.nucleus-context strong{font-size:18px}}
+
+
+/* Correção pós-F26: saída acessível no cabeçalho em telas mobile. */
+.mobile-topbar-logout{display:none}
+@media(max-width:720px){.mobile-topbar-logout{display:inline-flex;align-items:center;gap:5px;margin-left:10px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--green-dark);font-size:11px;font-weight:700}}
