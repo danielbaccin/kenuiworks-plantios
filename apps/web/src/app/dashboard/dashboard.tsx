@@ -27,6 +27,7 @@ export default function Dashboard() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [nucleusRole, setNucleusRole] = useState<"monitor" | "collaborator" | null>(null);
+  const [memberNucleusName, setMemberNucleusName] = useState("");
   const [nuclei, setNuclei] = useState<Nucleus[]>([]);
   const [selectedNucleus, setSelectedNucleus] = useState("");
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -55,9 +56,14 @@ export default function Dashboard() {
   useEffect(() => {
     if (!user || isAdmin) return;
     let active = true;
-    api<{ role: "monitor" | "collaborator" }>("team/me").then((membership) => {
-      if (active) setNucleusRole(membership.role);
-    }).catch(() => { if (active) setNucleusRole(null); });
+    Promise.all([
+      api<{ role: "monitor" | "collaborator"; nucleusId: string }>("team/me"),
+      api<Nucleus[]>("nuclei"),
+    ]).then(([membership, availableNuclei]) => {
+      if (!active) return;
+      setNucleusRole(membership.role);
+      setMemberNucleusName(availableNuclei.find((item) => item.id === membership.nucleusId)?.name ?? "Núcleo não identificado");
+    }).catch(() => { if (active) { setNucleusRole(null); setMemberNucleusName(""); } });
     return () => { active = false; };
   }, [user, isAdmin]);
 
@@ -118,6 +124,7 @@ export default function Dashboard() {
         <header className="topbar"><div><span className="eyebrow">KENUIWORKS PLANTIOS</span><h1>Visão geral</h1></div><div className="topbar-user"><span className="online-dot" />{user?.name}</div></header>
         <div className="content-area">
           <div className="welcome-row"><div><h2>Olá, {user?.name?.split(" ")[0] ?? "bem-vindo"}! <span>🌱</span></h2><p>Aqui está o resumo dos seus plantios.</p></div>{isAdmin && <label className="nucleus-picker">Núcleo<select value={selectedNucleus} onChange={(event) => setSelectedNucleus(event.target.value)}><option value="">Todos os núcleos</option>{nuclei.map((nucleus) => <option key={nucleus.id} value={nucleus.id}>{nucleus.name} · {nucleus.city}/{nucleus.state}</option>)}</select></label>}</div>
+          <div className="nucleus-context"><span>NÚCLEO EM VISUALIZAÇÃO</span><strong>{isAdmin ? (selectedNucleus ? nuclei.find((item) => item.id === selectedNucleus)?.name ?? "Núcleo selecionado" : "Todos os núcleos") : memberNucleusName || "Carregando núcleo..."}</strong></div>
           {error && <div className="notice-error" role="alert">{error}<button onClick={() => void loadDashboard()}>Tentar novamente</button></div>}
           {loading ? <div className="dashboard-loading"><span className="spinner" />Carregando indicadores...</div> : summary && <>
             <div className="period-line">Dados atualizados ao entrar nesta página <span>•</span> {summary.period.from.split("-").reverse().join("/")} a {summary.period.to.split("-").reverse().join("/")}</div>
