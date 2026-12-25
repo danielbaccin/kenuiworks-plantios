@@ -25,8 +25,19 @@ export async function sectorActivityPhotosRoutes(app:FastifyInstance):Promise<vo
   app.post<{Params:{nucleusId:string;activityId:string}}>("/nuclei/:nucleusId/sector-activities/:activityId/photos",async(req,reply)=>{
     const {nucleusId,activityId}=req.params;
     const access=await checkNucleusAccess(req,reply,nucleusId,["monitor","collaborator"]);if(!access)return;
-    const activity=await pool.query("SELECT id FROM sector_activities WHERE id=$1 AND nucleus_id=$2",[activityId,nucleusId]);
-    if(!activity.rowCount)return reply.code(404).send({message:"Atividade não encontrada."});
+    const activity=await pool.query<{id:string;recorded_by_user_id:string;system_role:"admin"|"user";nucleus_role:"monitor"|"collaborator"|null}>(
+      `SELECT a.id, a.recorded_by_user_id, u.system_role, nm.role AS nucleus_role
+         FROM sector_activities a
+         JOIN users u ON u.id = $3 AND u.is_active = TRUE
+         LEFT JOIN nucleus_members nm ON nm.nucleus_id = a.nucleus_id AND nm.user_id = u.id AND nm.is_active = TRUE
+        WHERE a.id = $1 AND a.nucleus_id = $2`,
+      [activityId,nucleusId,req.user.sub],
+    );
+    const activityRecord=activity.rows[0];
+    if(!activityRecord)return reply.code(404).send({message:"Atividade não encontrada."});
+    if(activityRecord.system_role!=="admin" && activityRecord.nucleus_role==="collaborator" && activityRecord.recorded_by_user_id!==req.user.sub){
+      return reply.code(403).send({message:"Colaboradores só podem anexar fotos às atividades que cadastraram."});
+    }
     let file:Buffer|undefined, mime="", originalName="foto";
     try{const part=await req.file({limits:{fileSize:8*1024*1024}});if(part){mime=part.mimetype;originalName=part.filename;file=await part.toBuffer();}}
     catch(e){if(typeof e==="object"&&e!==null&&"code"in e&&e.code==="FST_REQ_FILE_TOO_LARGE")return reply.code(413).send({message:"A foto deve ter no máximo 8 MB."});throw e;}

@@ -35,7 +35,9 @@ export default function SectorsClient() {
   const [error, setError] = useState("");
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverUploading, setCoverUploading] = useState(false);
+  const [nucleusRole, setNucleusRole] = useState<"monitor" | "collaborator" | null>(null);
   const isAdmin = user?.systemRole === "admin";
+  const canManageSectors = isAdmin || nucleusRole === "monitor";
 
   useEffect(() => {
     const saved = localStorage.getItem("plantios_user");
@@ -45,7 +47,13 @@ export default function SectorsClient() {
     if (current.systemRole === "admin") {
       api<Nucleus[]>("nuclei").then((items) => { setNuclei(items); if (items[0]) setNucleusId(items[0].id); }).catch((e: Error) => setError(e.message));
     } else {
-      api<{ nucleusId: string }>("dashboard/summary").then((summary) => setNucleusId(summary.nucleusId ?? "")).catch((e: Error) => setError(e.message));
+      Promise.all([
+        api<{ nucleusId: string }>("dashboard/summary"),
+        api<{ role: "monitor" | "collaborator" }>("team/me"),
+      ]).then(([summary, membership]) => {
+        setNucleusId(summary.nucleusId ?? "");
+        setNucleusRole(membership.role);
+      }).catch((e: Error) => setError(e.message));
     }
   }, [router]);
 
@@ -126,12 +134,12 @@ export default function SectorsClient() {
     </aside>
     <section className="dashboard-main"><header className="topbar"><div><span className="eyebrow">KENUIWORKS PLANTIOS</span><h1>Setores</h1></div><div className="topbar-user"><span className="online-dot"/>{user?.name}</div></header>
       <div className="content-area">
-        <div className="welcome-row"><div><h2>Gestão de setores</h2><p>Cadastre, organize e acompanhe os setores do núcleo.</p></div><button className="plant-create-button" onClick={startCreate}>+ Novo setor</button></div>
+        <div className="welcome-row"><div><h2>Gestão de setores</h2><p>Cadastre, organize e acompanhe os setores do núcleo.</p></div>{canManageSectors && <button className="plant-create-button" onClick={startCreate}>+ Novo setor</button>}</div>
         {isAdmin && <label className="nucleus-picker">Núcleo <select value={nucleusId} onChange={e=>{setNucleusId(e.target.value);setSelected(null);}}>{nuclei.map(n=><option key={n.id} value={n.id}>{n.name} · {n.city}/{n.state}</option>)}</select></label>}
         {error && <div className="notice-error" role="alert">{error}</div>}
         {formOpen ? <section className="panel sector-form-panel"><div className="panel-heading"><div><h3>{editing ? "Editar setor" : "Cadastrar setor"}</h3><p>Informe os dados principais do setor.</p></div><button className="clear-filters" onClick={()=>{setEditing(null);setFormOpen(false);setName("");setDescription("");}}>Cancelar</button></div><form className="sector-form" onSubmit={save}><label>Nome do setor<input required minLength={2} maxLength={160} value={name} onChange={e=>setName(e.target.value)} placeholder="Ex.: Casa das Crianças"/></label><label>Descrição<textarea rows={3} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Informações sobre o setor"/></label><label>Responsável<select value={responsibleUserId} onChange={e=>setResponsibleUserId(e.target.value)}><option value="">Não definido</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label><button className="primary-button" disabled={saving}>{saving ? "Salvando..." : "Salvar setor"}</button></form></section> : null}
         {selected && <section className="panel sector-detail-panel"><div className="panel-heading"><div><h3>{selected.name}</h3><p>{selected.description || "Detalhes e indicadores do setor."}</p></div><div className="sector-actions"><button onClick={()=>startEdit(selected)}>Editar</button><button onClick={shareSector}>Compartilhar no WhatsApp</button><a href={`/public/sectors/${selected.id}`} target="_blank" rel="noreferrer">Ver página pública</a><button onClick={()=>setSelected(null)}>Fechar</button></div></div><form className="sector-cover-form" onSubmit={uploadCover}><div>{selected.coverUrl ? <img src={selected.coverUrl} alt={`Capa do setor ${selected.name}`} /> : <span className="sector-cover-placeholder">Sem foto de capa</span>}</div><label>Foto de capa do setor<input id="sector-cover-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setCoverFile(e.target.files?.[0] ?? null)} /></label><button className="primary-button" disabled={!coverFile || coverUploading}>{coverUploading ? "Enviando..." : "Enviar foto"}</button><small>JPEG, PNG ou WebP · máximo de 8 MB. A imagem será otimizada.</small></form><div className="metric-grid sector-metrics"><article className="metric-card"><div className="metric-top">Total de plantas</div><strong>{selected.totalPlants}</strong></article><article className="metric-card"><div className="metric-top">Atividades realizadas</div><strong>{selected.totalActivities}</strong></article><article className="metric-card"><div className="metric-top">Atividades coletivas</div><strong>{selected.collectiveActivities}</strong></article><article className="metric-card"><div className="metric-top">Cuidados individuais</div><strong>{selected.plantCareActivities}</strong></article></div><p className="sector-responsible"><b>Responsável:</b> {selected.responsibleName || "Não definido"}</p><h4>Plantas do setor</h4><div className="sector-plant-list">{selected.plants.map(p=><a key={p.id} href={`/plants/${p.id}`}><span><b>{p.name || p.code || "Planta sem identificação"}</b><small>{p.speciesName || "Espécie não informada"}</small></span><span>Ver planta →</span></a>)}{!selected.plants.length && <p>Nenhuma planta cadastrada neste setor.</p>}</div></section>}
-        <section className="panel sector-list-panel"><div className="panel-heading"><div><h3>Setores cadastrados</h3><p>{sectors.length} setores ativos neste núcleo.</p></div></div>{loading ? <div className="dashboard-loading">Carregando setores...</div> : <div className="sector-cards">{sectors.map(s=><article key={s.id} className="sector-card"><button className="sector-card-open" onClick={()=>void openSector(s)}><span className="sector-card-icon">▦</span><span><b>{s.name}</b><small>{s.description || "Sem descrição"}</small></span><strong>→</strong></button><button className="sector-card-edit" onClick={()=>startEdit(s)}>Editar</button></article>)}{!sectors.length && <div className="plants-empty"><h3>Nenhum setor cadastrado</h3><p>Crie o primeiro setor para organizar os plantios.</p></div>}</div>}</section>
+        <section className="panel sector-list-panel"><div className="panel-heading"><div><h3>Setores cadastrados</h3><p>{sectors.length} setores ativos neste núcleo.</p></div></div>{loading ? <div className="dashboard-loading">Carregando setores...</div> : <div className="sector-cards">{sectors.map(s=><article key={s.id} className="sector-card"><a className="sector-card-open" href={`/public/sectors/${s.id}`} target="_blank" rel="noopener noreferrer"><span className="sector-card-icon">▦</span><span><b>{s.name}</b><small>{s.description || "Sem descrição"}</small></span><strong>→</strong></a>{canManageSectors && <button className="sector-card-edit" onClick={()=>startEdit(s)}>Editar</button>}</article>)}{!sectors.length && <div className="plants-empty"><h3>Nenhum setor cadastrado</h3><p>Crie o primeiro setor para organizar os plantios.</p></div>}</div>}</section>
       </div>
     </section>
   </main>;
