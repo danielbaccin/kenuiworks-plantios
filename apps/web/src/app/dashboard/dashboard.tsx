@@ -121,7 +121,7 @@ export default function Dashboard() {
         <div className="sidebar-bottom"><div className="avatar">{user?.name?.slice(0, 1).toUpperCase() ?? "U"}</div><div className="user-mini"><b>{user?.name ?? "Usuário"}</b><span>{isAdmin ? "Administrador geral" : "Equipe do núcleo"}</span></div><button className="icon-button logout-button" onClick={logout} title="Sair" aria-label="Sair">↪</button></div>
       </aside>
       <section className="dashboard-main">
-        <header className="topbar"><div><span className="eyebrow">KENUIWORKS PLANTIOS</span><h1>Visão geral</h1></div><div className="topbar-user"><span className="online-dot" />{user?.name}</div></header>
+        <header className="topbar"><div><span className="eyebrow">KENUIWORKS PLANTIOS</span><h1>Visão geral</h1></div><div className="topbar-user"><span className="online-dot" />{user?.name}<button className="mobile-topbar-logout" onClick={logout} aria-label="Sair" title="Sair">↪ Sair</button></div></header>
         <div className="content-area">
           <div className="welcome-row"><div><h2>Olá, {user?.name?.split(" ")[0] ?? "bem-vindo"}! <span>🌱</span></h2><p>Aqui está o resumo dos seus plantios.</p></div>{isAdmin && <label className="nucleus-picker">Núcleo<select value={selectedNucleus} onChange={(event) => setSelectedNucleus(event.target.value)}><option value="">Todos os núcleos</option>{nuclei.map((nucleus) => <option key={nucleus.id} value={nucleus.id}>{nucleus.name} · {nucleus.city}/{nucleus.state}</option>)}</select></label>}</div>
           <div className="nucleus-context"><strong>{isAdmin ? (selectedNucleus ? nuclei.find((item) => item.id === selectedNucleus)?.name ?? "Núcleo selecionado" : "Todos os núcleos") : memberNucleusName || "Carregando núcleo..."}</strong></div>
