@@ -46,7 +46,7 @@ export async function teamRoutes(app: FastifyInstance): Promise<void> {
     const result = await pool.query<{ nucleus_id: string; role: TeamRole }>(
       `SELECT nm.nucleus_id, nm.role
          FROM nucleus_members nm
-         INNER JOIN nuclei n ON n.id = nm.nucleus_id AND n.is_active = TRUE
+         INNER JOIN nuclei n ON n.id = nm.nucleus_id AND n.is_active = TRUE AND n.status = 'active'
          INNER JOIN users u ON u.id = nm.user_id AND u.is_active = TRUE
         WHERE nm.user_id = $1 AND nm.is_active = TRUE
         ORDER BY CASE nm.role WHEN 'monitor' THEN 0 ELSE 1 END
@@ -314,7 +314,7 @@ export async function teamRoutes(app: FastifyInstance): Promise<void> {
         }
 
         const nucleus = await client.query(
-          "SELECT 1 FROM nuclei WHERE id = $1 AND is_active = TRUE",
+          "SELECT 1 FROM nuclei WHERE id = $1 AND is_active = TRUE AND status <> 'inactive'",
           [invitation.nucleus_id],
         );
         if (!nucleus.rowCount) {
@@ -339,6 +339,12 @@ export async function teamRoutes(app: FastifyInstance): Promise<void> {
           "UPDATE team_invitations SET accepted_at = NOW() WHERE id = $1",
           [invitation.id],
         );
+        if (invitation.role === "monitor") {
+          await client.query(
+            "UPDATE nuclei SET status = 'active', updated_at = NOW() WHERE id = $1 AND status = 'setup'",
+            [invitation.nucleus_id],
+          );
+        }
         await recordAudit(client, {
           nucleusId: invitation.nucleus_id, actorUserId: user.id,
           entityType: "nucleus_member", entityId: user.id,

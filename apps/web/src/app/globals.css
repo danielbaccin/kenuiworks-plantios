@@ -457,3 +457,26 @@ button{cursor:pointer}
 /* Correção pós-F26: saída acessível no cabeçalho em telas mobile. */
 .mobile-topbar-logout{display:none}
 @media(max-width:720px){.mobile-topbar-logout{display:inline-flex;align-items:center;gap:5px;margin-left:10px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--green-dark);font-size:11px;font-weight:700}}
+
+/* F27 — gestão administrativa de núcleos */
+.nucleus-form-panel,.nucleus-list-panel{padding:22px;margin:18px 0}
+.nucleus-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.nucleus-form label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700;color:#536158}
+.nucleus-form input,.nucleus-form textarea{width:100%;border:1px solid #dce5de;border-radius:9px;padding:11px 12px;background:#fff;color:var(--ink);font:inherit;font-size:13px}
+.nucleus-form .nucleus-description{grid-column:1/-1}
+.nucleus-form .primary-button{width:fit-content;min-width:160px;padding:0 20px}
+.nucleus-admin-list{display:flex;flex-direction:column}
+.nucleus-admin-list article{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 2px;border-top:1px solid var(--line)}
+.nucleus-admin-main,.nucleus-admin-meta{display:flex;flex-direction:column;gap:5px;min-width:0}
+.nucleus-admin-main b{font-size:14px}.nucleus-admin-main span,.nucleus-admin-meta span,.nucleus-admin-main small{font-size:11px;color:var(--muted)}
+.nucleus-admin-meta{align-items:flex-end;text-align:right}
+.nucleus-admin-meta a{font-size:11px;font-weight:700;color:var(--green-dark);text-decoration:none}
+.nucleus-status{padding:5px 9px;border-radius:20px;font-size:10px!important;font-weight:800}
+.nucleus-status.active{background:#e8f4eb;color:#236b3c}
+.nucleus-status.setup{background:#fff4df;color:#8b5b0b}
+.nucleus-success{padding:12px 14px;margin:12px 0;border:1px solid #cfe1d4;border-radius:9px;background:#f1f8f2;color:#27623b;font-size:12px}
+@media(max-width:720px){.nucleus-form{grid-template-columns:1fr}.nucleus-form-panel,.nucleus-list-panel{padding:15px}.nucleus-admin-list article{align-items:flex-start;flex-direction:column}.nucleus-admin-meta{align-items:flex-start;text-align:left}.nucleus-form .nucleus-description{grid-column:auto}}
+
+.nucleus-status.inactive{background:#fcebea;color:#9b302b}
+.nucleus-status-action{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;color:var(--ink);font-size:11px;font-weight:700;cursor:pointer}
+.nucleus-status-action:hover{border-color:var(--green-dark);color:var(--green-dark)}

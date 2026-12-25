@@ -35,10 +35,18 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
       },
     },
     async (request, reply) => {
-      const user = await authenticateUser(
-        request.body.email,
-        request.body.password,
-      );
+      let user: Awaited<ReturnType<typeof authenticateUser>>;
+      try {
+        user = await authenticateUser(request.body.email, request.body.password);
+      } catch (error) {
+        if (error instanceof Error && error.message === "NUCLEUS_INACTIVE") {
+          return reply.code(403).send({
+            error: "NUCLEUS_INACTIVE",
+            message: "Núcleo inativo. Entre em contato com o administrador.",
+          });
+        }
+        throw error;
+      }
 
       if (!user) {
         return reply.code(401).send({

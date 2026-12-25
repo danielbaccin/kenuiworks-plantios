@@ -7,6 +7,7 @@ type NucleusRole = "monitor" | "collaborator";
 interface NucleusAccess {
   system_role: "admin" | "user";
   nucleus_role: NucleusRole | null;
+  nucleus_status: "setup" | "active" | "inactive";
 }
 
 export async function checkNucleusAccess(
@@ -22,7 +23,8 @@ export async function checkNucleusAccess(
   const result = await pool.query<NucleusAccess>(
   `SELECT
       u.system_role,
-      nm.role AS nucleus_role
+      nm.role AS nucleus_role,
+      n.status AS nucleus_status
      FROM users u
      INNER JOIN nuclei n
        ON n.id = $2
@@ -50,6 +52,11 @@ export async function checkNucleusAccess(
   // Administrador geral possui acesso a todos os núcleos.
   if (user.system_role === "admin") {
     return true;
+  }
+
+  if (user.nucleus_status !== "active") {
+    await reply.code(403).send({ error: "NUCLEUS_INACTIVE", message: user.nucleus_status === "inactive" ? "Núcleo inativo. Entre em contato com o administrador." : "Núcleo ainda está em configuração." });
+    return false;
   }
 
   // Usuário sem vínculo ativo com o núcleo.

@@ -4,7 +4,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 type User = { id: string; systemRole: "admin" | "user" };
-type Nucleus = { id: string; name: string; city: string; state: string };
+type Nucleus = { id: string; name: string; city: string; state: string; status?: "setup" | "active" | "inactive" };
 type Member = { membership_id: string; user_id: string; name: string; email: string; role: "monitor" | "collaborator"; is_active: boolean; joined_at: string };
 type Invitation = { id: string; email: string; role: "monitor" | "collaborator"; expires_at: string };
 type TeamData = { members: Member[]; invitations: Invitation[] };
@@ -43,10 +43,13 @@ export default function TeamPage() {
         if (active) setUser(parsed);
 
         if (parsed.systemRole === "admin") {
-          const allNuclei = await api<Nucleus[]>("nuclei");
+          const allNuclei = await api<Nucleus[]>("nuclei?includeSetup=true");
           if (!active) return;
-          setNuclei(allNuclei);
-          if (allNuclei[0]) setNucleusId(allNuclei[0].id);
+          setNuclei(allNuclei.filter(n => n.status !== "inactive"));
+          const requestedNucleusId = new URLSearchParams(window.location.search).get("nucleusId");
+          const requestedNucleus = allNuclei.find(n => n.id === requestedNucleusId);
+          if (requestedNucleus) setNucleusId(requestedNucleus.id);
+          else if (allNuclei[0]) setNucleusId(allNuclei[0].id);
         } else {
           const membership = await api<{ nucleusId: string; role: "monitor" | "collaborator" }>("team/me");
           if (membership.role !== "monitor") {
@@ -114,7 +117,7 @@ export default function TeamPage() {
         <div className="sidebar-brand"><span className="brand-mark">K</span><span>KENUIWORKS <b>PLANTIOS</b></span></div><input className="sidebar-collapse-toggle" type="checkbox" id="sidebar-collapse" /><label className="sidebar-collapse-label" htmlFor="sidebar-collapse" title="Recolher ou expandir menu"><span className="collapse-wide">‹</span><span className="collapse-narrow">›</span></label>
         <div className="side-section-label">MENU PRINCIPAL</div>
         <a className="side-link" href="/dashboard"><span>▦</span> Visão geral</a>
-        <a className="side-link" href="/plants"><span>♧</span> Plantios</a><a className="side-link" href="/sectors"><span>▦</span> Setores</a>
+        <a className="side-link" href="/plants"><span>♧</span> Plantios</a><a className="side-link" href="/sectors"><span>▦</span> Setores</a>{isAdmin && <a className="side-link" href="/nuclei"><span>⌂</span> Núcleos</a>}
         <a className="side-link active" href="/team"><span>♙</span> Equipe</a>
         <a className="side-link" href="/reports"><span>▥</span> Relatórios</a>
         <a className="side-link" href="/activities"><span>☷</span> Atividades</a>
@@ -123,7 +126,7 @@ export default function TeamPage() {
       <section className="dashboard-main">
         <header className="topbar"><div><span className="eyebrow">KENUIWORKS PLANTIOS</span><h1>Equipe</h1></div><div className="topbar-user">Gestão de acessos</div></header>
         <div className="content-area team-content">
-          <div className="welcome-row"><div><h2>Equipe do núcleo</h2><p>Gerencie os acessos de monitores e colaboradores.</p></div>{isAdmin && <label className="nucleus-picker">Núcleo<select value={nucleusId} onChange={e => setNucleusId(e.target.value)}><option value="">Selecione</option>{nuclei.map(n => <option key={n.id} value={n.id}>{n.name} · {n.city}/{n.state}</option>)}</select></label>}</div>
+          <div className="welcome-row"><div><h2>Equipe do núcleo</h2><p>Gerencie os acessos de monitores e colaboradores.</p></div>{isAdmin && <label className="nucleus-picker">Núcleo<select value={nucleusId} onChange={e => setNucleusId(e.target.value)}><option value="">Selecione</option>{nuclei.map(n => <option key={n.id} value={n.id}>{n.name} · {n.city}/{n.state}{n.status === "setup" ? " · Em configuração" : ""}</option>)}</select></label>}</div>
           {selected && <div className="team-context"><b>{selected.name}</b><span>{selected.city}/{selected.state}</span></div>}
           {error && <div className="notice-error" role="alert">{error}<button onClick={() => void loadTeam()}>Tentar novamente</button></div>}
           <form className="team-invite-form" onSubmit={createInvitation}>
