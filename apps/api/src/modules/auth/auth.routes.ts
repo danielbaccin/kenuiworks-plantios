@@ -35,7 +35,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
       },
     },
     async (request, reply) => {
-      let user;
+      let user: Awaited<ReturnType<typeof authenticateUser>>;
       try {
         user = await authenticateUser(request.body.email, request.body.password);
       } catch (error) {
